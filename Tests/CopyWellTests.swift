@@ -494,7 +494,9 @@ struct SensitiveCategorisationTests {
         #expect(!SmartCategorizer.looksLikeSecret(text))
     }
 
-    @Test("Credentials are still caught", arguments: [
+    // Typed up front: string concatenations inside the macro's argument list
+    // took the type checker past its time limit.
+    private static let credentials: [String] = [
         "password: hunter2",
         "API_KEY=abcd1234efgh5678",
         "пароль: qwerty123",
@@ -507,7 +509,9 @@ struct SensitiveCategorisationTests {
         "sk" + "_live_" + "EXAMPLE0000000000000000",
         "4111 1111 1111 1111",
         "123-45-6789",
-    ])
+    ]
+
+    @Test("Credentials are still caught", arguments: credentials)
     func secretsAreCaught(_ text: String) {
         #expect(SmartCategorizer.looksLikeSecret(text))
     }
@@ -638,5 +642,46 @@ struct RecordingMixdownTests {
         CMSampleBufferSetDataBufferFromAudioBufferList(buffer!, blockBufferAllocator: nil, blockBufferMemoryAllocator: nil,
                                                        flags: 0, bufferList: pcm.audioBufferList)
         return buffer!
+    }
+}
+
+// MARK: - Text recognition
+
+@Suite("Text recognition")
+struct OCRServiceTests {
+
+    private static func png(width: Int, height: Int) -> Data {
+        let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        )!
+        return bitmap.representation(using: .png, properties: [:])!
+    }
+
+    /// Vision refuses images of two pixels or less on a side, and reports it
+    /// twice: `perform` throws and the request's handler gets the error too.
+    /// Both used to resume one continuation, and Swift ends the process for
+    /// that — a screenshot from a click without a drag closed the app.
+    @Test("A picture too small to read gives nothing back, and the app survives", arguments: [1, 2])
+    func tinyImage(side: Int) async {
+        let square = await OCRService.shared.recognizeText(in: Self.png(width: side, height: side))
+        let strip = await OCRService.shared.recognizeText(in: Self.png(width: side, height: 300))
+        #expect(square == nil)
+        #expect(strip == nil)
+    }
+
+    @Test("Text in a picture is read")
+    func readsText() async {
+        let image = NSImage(size: NSSize(width: 400, height: 100), flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            ("Hello CopyWell" as NSString).draw(at: NSPoint(x: 20, y: 35),
+                                                withAttributes: [.font: NSFont.systemFont(ofSize: 32)])
+            return true
+        }
+        let data = NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(using: .png, properties: [:])!
+        let text = await OCRService.shared.recognizeText(in: data)
+        #expect(text?.contains("CopyWell") == true)
     }
 }
