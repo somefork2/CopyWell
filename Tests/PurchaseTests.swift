@@ -290,7 +290,7 @@ struct PurchaseTests {
     /// slow test daemon and a real mistake look the same in the log.
     private func storeState(_ session: SKTestSession) async -> String {
         var lines: [String] = []
-        for await entitlement in Transaction.currentEntitlements {
+        for await entitlement in StoreKit.Transaction.currentEntitlements {
             if case .verified(let t) = entitlement {
                 lines.append("entitled \(t.id) \(t.productID) until \(String(describing: t.expirationDate)) revoked \(String(describing: t.revocationDate))")
             }
