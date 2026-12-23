@@ -14,6 +14,7 @@ struct CopyWellApp: App {
     var body: some Scene {
         WindowGroup(id: "main") {
             SubscriptionGate { MainView() }
+                .modifier(PaywallHost())
                 .environment(store)
                 .environment(coordinator)
                 .environment(settings)
@@ -77,7 +78,7 @@ struct CopyWellApp: App {
 struct CopyWellCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .appInfo) {
-            Button(L("CopyWell Pro…")) { SubscriptionManager.shared.showingPaywall = true }
+            Button(L("CopyWell Pro…")) { SubscriptionManager.shared.presentPaywall() }
         }
         CommandGroup(replacing: .help) {
             Button(L("CopyWell Setup Guide")) {

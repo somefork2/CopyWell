@@ -34,7 +34,6 @@ struct MainView: View {
     @State private var showingWelcome = false
 
     var body: some View {
-        @Bindable var subscriptions = subscriptions
 
         // Not a NavigationSplitView.
         //
@@ -68,10 +67,6 @@ struct MainView: View {
         }
         .onAppear {
             showingWelcome = !AppSettings.shared.hasCompletedOnboarding
-        }
-        .sheet(isPresented: $subscriptions.showingPaywall) {
-            PaywallView()
-                .environment(subscriptions)
         }
         .confirmationDialog(
             L("Clear clipboard history?"),
@@ -178,7 +173,7 @@ struct MainView: View {
             .help(coordinator.isPaused ? L("Resume recording") : L("Pause recording"))
 
             if !subscriptions.isPro {
-                Button(L("Upgrade")) { subscriptions.showingPaywall = true }
+                Button(L("Upgrade")) { subscriptions.presentPaywall() }
             }
         }
     }

@@ -99,6 +99,14 @@ final class SubscriptionManager {
 
     var showingPaywall = false
 
+    /// Shows the purchase screen from anywhere. It is a sheet of the main
+    /// window, so that has to be open and in front: asked for from Settings or
+    /// the menu bar with the window closed, nothing used to happen.
+    func presentPaywall() {
+        showingPaywall = true
+        AppCoordinator.shared.openMainWindow()
+    }
+
     @ObservationIgnored private var updatesTask: Task<Void, Never>?
     @ObservationIgnored private var expiryTimer: Timer?
     @ObservationIgnored private var activationObserver: NSObjectProtocol?

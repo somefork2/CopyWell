@@ -201,9 +201,9 @@ final class AppCoordinator {
         // tile, so there is nothing to override.
         AppSettings.shared.applyActivationPolicy()
         NSApp.activate(ignoringOtherApps: true)
-        for window in NSApp.windows where window is NSPanel == false {
-            window.makeKeyAndOrderFront(nil)
-            return
-        }
+        // By name first: Settings is a window too, and may come before it.
+        let windows = NSApp.windows.filter { !($0 is NSPanel) }
+        let main = windows.first { $0.identifier?.rawValue.hasPrefix("main") == true } ?? windows.first
+        main?.makeKeyAndOrderFront(nil)
     }
 }

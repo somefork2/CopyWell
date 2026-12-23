@@ -177,7 +177,7 @@ struct GeneralSettings: View {
                         HStack {
                             Text(L("Locked"))
                                 .foregroundStyle(.secondary)
-                            Button(L("See CopyWell Pro")) { subscriptions.showingPaywall = true }
+                            Button(L("See CopyWell Pro")) { subscriptions.presentPaywall() }
                                 .buttonStyle(.hoverLink)
                         }
                     }
@@ -555,7 +555,7 @@ struct SubscriptionSettings: View {
                     )
                 }
                 if !manager.isPro {
-                    Button(L("See CopyWell Pro")) { manager.showingPaywall = true }
+                    Button(L("See CopyWell Pro")) { manager.presentPaywall() }
                 }
                 Button(L("Restore Purchases")) {
                     Task { await manager.restorePurchases() }
