@@ -6,6 +6,8 @@ Clipboard manager for macOS 14+. Keyboard-first, on-device, no account required.
 
 - **History** — everything you copy, searchable across text, links, OCR'd images, tags and source app.
 - **Clipboard palette** — ⌥⌘V opens a floating panel at the cursor without stealing focus, so the paste lands where you were typing.
+- **A proper look at a clip** — click a thumbnail and the picture grows out of it to fill the screen, with the recognised text, Copy and zoom on a glass bar; click outside, press Space or ⎋ and it flies back.
+- **Touch ID lock** — off until you switch it on in Settings ▸ Privacy. Locks at launch and whenever you leave CopyWell, at once or after a few minutes; the Mac's password works too. Copying is still recorded while it is locked.
 - **Menu bar** — the last dozen clips with search, one click to paste, no window needed.
 - **Paste Stack** — queue clips and paste them in order.
 - **Pinboards** — group clips you keep reusing.
@@ -49,7 +51,16 @@ Inside the screenshot overlay:
 | ⌘A | Select the whole screen |
 | ⎋ or right-click | Cancel |
 
-In the main window, pinboards included: click a clip's icon or thumbnail to preview it, ⌘Y or Space for the selected row, ⏎ to paste, ⌥⏎ as plain text, ⌘D to favourite, ⌘⌫ to delete.
+In the main window, pinboards included: click a clip's icon or thumbnail to open it large, ⌘Y or Space for the selected row, ⏎ to paste, ⌥⏎ as plain text, ⌘D to favourite, ⌘⌫ to delete.
+
+While a clip is open large:
+
+| Key | Action |
+|---|---|
+| ⎋, Space, ⌘Y, ⌘W | Close |
+| ⌘= ⌘− | Zoom in and out |
+| ⌘0 / ⌘9 | Actual size / fit |
+| ⌘C | Copy |
 
 Inside the palette:
 
@@ -59,7 +70,7 @@ Inside the palette:
 | ⌘1–9 | Jump to an item |
 | ⏎ | Copy and return to your app |
 | ⌥⏎ | Copy without formatting |
-| ⌘Y | Quick Look |
+| ⌘Y | Open the clip large |
 | ⌘F | Focus search |
 | ⌘⌫ | Delete |
 | ⎋ | Close |

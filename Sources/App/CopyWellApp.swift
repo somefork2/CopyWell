@@ -23,6 +23,7 @@ struct CopyWellApp: App {
                 // Rebuilds the whole tree when the language changes. Every
                 // string is read inside a `body`, so re-running them is what
                 // translates the interface on the spot.
+                .environment(\.layoutDirection, AppSettings.layoutDirection)
                 .id(settings.languageGeneration)
         }
         .windowStyle(.titleBar)
@@ -41,6 +42,7 @@ struct CopyWellApp: App {
                 .environment(subscriptions)
                 .tint(ThemeManager.shared.accentColor)
                 .dynamicTypeSize(settings.textSize.dynamicTypeSize)
+                .environment(\.layoutDirection, AppSettings.layoutDirection)
                 .id(settings.languageGeneration)
         }
         .menuBarExtraStyle(.window)
@@ -53,6 +55,7 @@ struct CopyWellApp: App {
                 .environment(subscriptions)
                 .tint(ThemeManager.shared.accentColor)
                 .dynamicTypeSize(settings.textSize.dynamicTypeSize)
+                .environment(\.layoutDirection, AppSettings.layoutDirection)
                 .id(settings.languageGeneration)
         }
     }

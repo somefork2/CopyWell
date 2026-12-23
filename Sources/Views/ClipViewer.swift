@@ -235,6 +235,7 @@ final class ClipViewer: NSObject, NSWindowDelegate {
                 .frame(width: width, height: height)
                 .tint(ThemeManager.shared.accentColor)
                 .dynamicTypeSize(AppSettings.shared.textSize.dynamicTypeSize)
+                .environment(\.layoutDirection, AppSettings.layoutDirection)
         )
         let host = NSHostingView(rootView: root)
         host.appearance = ThemeManager.shared.palette.appearance.flatMap { NSAppearance(named: $0) }
@@ -310,6 +311,7 @@ final class ClipViewer: NSObject, NSWindowDelegate {
         let host = NSHostingView(rootView: AnyView(
             ClipViewerBar(model: model, maxWidth: min(680, stage.bounds.width - 80))
                 .environment(\.colorScheme, .dark)
+                .environment(\.layoutDirection, AppSettings.layoutDirection)
                 .tint(ThemeManager.shared.accentColor)
         ))
         host.appearance = NSAppearance(named: .darkAqua)
@@ -788,20 +790,23 @@ final class ClipViewerModel {
         PasteService.write(content)
         ClipboardStore.shared.recordUse(item)
         Track.event("clip_copy", ["source": "viewer", "kind": item.type.rawValue])
-        flash(\.copied)
+        flash { $0.copied = $1 }
     }
 
     func copyRecognisedText() {
         guard let recognisedText else { return }
         PasteService.write(.text(recognisedText))
         Track.event("recognised_text_copy", ["source": "viewer"])
-        flash(\.copiedText)
+        flash { $0.copiedText = $1 }
     }
 
-    private func flash(_ key: ReferenceWritableKeyPath<ClipViewerModel, Bool>) {
-        withAnimation(Motion.quick) { self[keyPath: key] = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-            withAnimation(Motion.quick) { self?[keyPath: key] = false }
+    /// Shows a tick for a moment.
+    private func flash(_ set: @escaping @MainActor (ClipViewerModel, Bool) -> Void) {
+        withAnimation(Motion.quick) { set(self, true) }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let self else { return }
+            withAnimation(Motion.quick) { set(self, false) }
         }
     }
 }

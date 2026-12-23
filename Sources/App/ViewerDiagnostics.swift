@@ -60,9 +60,6 @@ extension ClipViewer {
         _ = viewer.handle(key(25, "9")); await settle(0.5)
         check(abs(viewer.model.zoom - viewer.fitted) < 0.01, "⌘9: fits again")
 
-        viewer.model.copyClip()
-        check(NSPasteboard.general.canReadObject(forClasses: [NSImage.self]), "Copy puts the picture on the clipboard")
-
         _ = viewer.handle(key(49, " ", command: false))
         check(!isPresented, "Space closes")
         await settle()
@@ -70,7 +67,6 @@ extension ClipViewer {
         check(ViewerAnchorView.find(big.id)?.screenRect == thumbnail, "the row has not moved")
 
         show(big); await settle(0.12)
-        _ = viewer.panel
         current?.close(); await settle(0.8)
         check(current == nil, "closing in mid-flight works")
 

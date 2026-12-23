@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Observation
 import ServiceManagement
+import SwiftUI
 
 /// Single source of truth for user preferences.
 ///
@@ -95,6 +96,14 @@ final class AppSettings {
     static var effectiveLanguageName: String {
         let code = Bundle.main.preferredLocalizations.first ?? Locale.current.identifier
         return languageName(code)
+    }
+
+    /// Which way the chosen language reads. SwiftUI takes the direction from
+    /// the language the app was launched in, so picking Arabic while it runs
+    /// translated the words and left the layout facing the wrong way.
+    static var layoutDirection: LayoutDirection {
+        let code = shared.preferredLanguage ?? Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale.Language(identifier: code).characterDirection == .rightToLeft ? .rightToLeft : .leftToRight
     }
 
     /// The languages CopyWell is translated into, in the Mac's own naming.

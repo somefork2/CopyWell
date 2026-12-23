@@ -549,12 +549,20 @@ enum ScreenshotRenderer {
         // Store screenshots belong to a store locale, not to whoever is running
         // the renderer. Without this the shots came out in whatever language
         // the Mac happened to be set to.
-        let language = CommandLine.arguments.firstIndex(of: "--language")
-            .map { $0 + 1 }
-            .flatMap { $0 < CommandLine.arguments.count ? CommandLine.arguments[$0] : nil }
-            ?? "en"
-        LanguageBundle.use(language)
-        print("language: \(language)")
+        //
+        // `--language all` goes through every language the app speaks, which is
+        // how a label that does not fit gets found; `--only wizard-copy,lock`
+        // narrows the run to the named shots.
+        func argument(_ name: String) -> String? {
+            CommandLine.arguments.firstIndex(of: name)
+                .map { $0 + 1 }
+                .flatMap { $0 < CommandLine.arguments.count ? CommandLine.arguments[$0] : nil }
+        }
+        let asked = argument("--language") ?? "en"
+        let languages = asked == "all" ? AppSettings.availableLanguages : asked.split(separator: ",").map(String.init)
+        let only = argument("--only").map { Set($0.split(separator: ",").map(String.init)) }
+        LanguageBundle.use(languages.first ?? "en")
+        print("languages: \(languages.joined(separator: " "))")
 
         let store = ClipboardStore.shared
         let subscriptions = SubscriptionManager.shared
@@ -570,6 +578,8 @@ enum ScreenshotRenderer {
         settings.hasCompletedOnboarding = true
         defer { settings.hasCompletedOnboarding = originalOnboarding }
         let coordinator = AppCoordinator.shared
+        // The lock screen asks by itself as it appears; nobody is here to answer.
+        AppLock.shared.authenticate = { _ in false }
 
         func dressed<V: View>(_ view: V) -> AnyView {
             AnyView(
@@ -605,19 +615,32 @@ enum ScreenshotRenderer {
              dressed(MenuBarContentView().background(Theme.background))),
             ("statistics", CGSize(width: 980, height: 660), true,
              dressed(StatisticsView().background(Theme.background))),
-            ("wizard", CGSize(width: 660, height: 600), false, dressed(SetupWizard(onFinish: {}))),
-            ("paywall", CGSize(width: 460, height: 660), false, dressed(PaywallView())),
+            ("wizard-welcome", CGSize(width: 660, height: 600), false, dressed(SetupWizard(onFinish: {}))),
+            ("wizard-copy", CGSize(width: 660, height: 600), false,
+             dressed(SetupWizard(startingAt: .copy, onFinish: {}))),
+            ("wizard-paste", CGSize(width: 660, height: 600), false,
+             dressed(SetupWizard(startingAt: .paste, onFinish: {}))),
+            ("wizard-personalise", CGSize(width: 660, height: 600), false,
+             dressed(SetupWizard(startingAt: .personalise, onFinish: {}))),
+            ("paywall", CGSize(width: 480, height: 700), false, dressed(PaywallView())),
+            ("lock", CGSize(width: 900, height: 620), false, dressed(LockView(source: "renderer"))),
+            ("lock-menubar", CGSize(width: 340, height: 320), false,
+             dressed(LockView(source: "renderer", compact: true))),
             ("wall", CGSize(width: 900, height: 620), false, dressed(SubscriptionWallView())),
-            ("appearance", CGSize(width: 560, height: 420), false,
+            ("appearance", CGSize(width: 860, height: 520), false,
              dressed(AppearanceSettings().background(Theme.background))),
             // The whole window, tab bar and all: the panes on their own looked
             // right while the chrome around them did not.
-            ("settings-window", CGSize(width: 560, height: 620), true,
+            ("settings-window", CGSize(width: 860, height: 640), true,
              dressed(SettingsView())),
-            ("settings-general", CGSize(width: 560, height: 560), false,
+            ("settings-general", CGSize(width: 860, height: 700), false,
              dressed(GeneralSettings().background(Theme.background))),
-            ("settings-privacy", CGSize(width: 560, height: 520), false,
+            ("settings-privacy", CGSize(width: 860, height: 820), false,
              dressed(PrivacySettings().background(Theme.background))),
+            ("settings-recordings", CGSize(width: 860, height: 640), false,
+             dressed(RecordingSettings().background(Theme.background))),
+            ("settings-shortcuts", CGSize(width: 860, height: 760), false,
+             dressed(ShortcutSettings().background(Theme.background))),
             // Sized to nothing on purpose: `.zero` means "ask the view how tall
             // it wants to be", which is what MenuBarExtra does. Forcing a size
             // here is exactly what hid the popover's footer being pushed out.
@@ -633,14 +656,23 @@ enum ScreenshotRenderer {
             ? AppTheme.allCases.map { ($0, $0.rawValue, $0.palette.appearance) }
             : [(AppTheme.light, "light", NSAppearance.Name.aqua),
                (AppTheme.dark, "dark", NSAppearance.Name.darkAqua)]
+        let several = languages.count > 1
+        let chosen = CommandLine.arguments.contains("--light") ? Array(passes.prefix(1)) : passes
 
-        for (theme, name, look) in passes {
+        for (theme, name, look) in chosen {
             ThemeManager.shared.currentTheme = theme
             ThemeManager.shared.applyStoredTheme()
             let appearance = look.flatMap { NSAppearance(named: $0) }
-            for (key, size, titled, view) in shots {
-                capture(view, size: size, titled: titled, appearance: appearance,
-                        to: directory.appendingPathComponent("\(key)-\(name).png"))
+            for language in languages {
+                LanguageBundle.use(language)
+                for (key, size, titled, view) in shots where only?.contains(key) ?? true {
+                    let direction: LayoutDirection =
+                        Locale.Language(identifier: language).characterDirection == .rightToLeft ? .rightToLeft : .leftToRight
+                    capture(AnyView(view.environment(\.layoutDirection, direction)
+                                .environment(\.locale, Locale(identifier: language))),
+                            size: size, titled: titled, appearance: appearance, settle: several ? 1 : 1.5,
+                            to: directory.appendingPathComponent("\(key)-\(name)\(several ? "-\(language)" : "").png"))
+                }
             }
         }
 
@@ -651,7 +683,7 @@ enum ScreenshotRenderer {
         exit(0)
     }
 
-    private static func capture(_ view: AnyView, size: CGSize, titled: Bool, appearance: NSAppearance?, to url: URL) {
+    private static func capture(_ view: AnyView, size: CGSize, titled: Bool, appearance: NSAppearance?, settle: TimeInterval = 1.5, to url: URL) {
         let style: NSWindow.StyleMask = titled
             ? [.titled, .closable, .miniaturizable, .fullSizeContentView]
             : [.borderless]
@@ -673,9 +705,9 @@ enum ScreenshotRenderer {
 
         // Let SwiftUI lay out, and let any asynchronous work the views kick off
         // on appear settle before the pixels are taken.
-        spin(for: 1.5)
+        spin(for: settle)
         window.contentView?.layoutSubtreeIfNeeded()
-        spin(for: 0.6)
+        spin(for: settle * 0.4)
         window.displayIfNeeded()
 
         guard let content = window.contentView else { return }

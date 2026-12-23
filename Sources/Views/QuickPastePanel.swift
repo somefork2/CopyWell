@@ -242,6 +242,7 @@ private struct QuickPasteRoot: View {
             .environment(ClipboardStore.shared)
             .tint(ThemeManager.shared.accentColor)
             .dynamicTypeSize(settings.textSize.dynamicTypeSize)
+            .environment(\.layoutDirection, AppSettings.layoutDirection)
             .id(settings.languageGeneration)
     }
 }
