@@ -21,8 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asc import ASC  # noqa: E402
 
 APP_ID = "6813555231"
-VERSION = "1.1.1"
-BUILD = "38"
+VERSION = "1.1.2"
+BUILD = "39"
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 # App language → the App Store locales it serves. English, French and Spanish

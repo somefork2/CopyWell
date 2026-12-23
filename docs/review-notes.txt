@@ -1,5 +1,8 @@
 No account and no sign-in is required. Everything in CopyWell is available on first launch.
 
+WHAT CHANGED IN 1.1.2
+- One fix. Once the 30-day trial had ended, the "See CopyWell Pro" button on the locked screen did not open the purchase screen, so only Restore Purchases worked. The purchase screen now opens from the locked screen, from the CopyWell menu and from Settings > Subscription, also when the main window is closed. Nothing else has changed: no new permissions, prices or products.
+
 TRIAL AND SUBSCRIPTION
 - On first launch every feature is unlocked for 30 days. No payment details are asked for and nothing is charged when the trial ends.
 - After the trial an active subscription is required. Without one CopyWell locks: it stops recording, the palette does not open, and every window shows a screen offering the subscription with Restore Purchases beside it. This is stated in the App Store description and on the app's website.
