@@ -52,6 +52,8 @@ struct ShortcutRecorder: View {
                     }
                     .buttonStyle(.hoverPlate(padding: 2, cornerRadius: 10))
                     .help(L("Remove this shortcut"))
+                    // The symbol names itself "Close" to VoiceOver.
+                    .accessibilityLabel(L("Remove this shortcut"))
                 }
 
                 if manager.conflicts.contains(action) {

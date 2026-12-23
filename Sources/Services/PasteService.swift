@@ -57,9 +57,18 @@ enum PasteService {
         previousApp?.activate()
     }
 
+    /// Demo runs write to a pasteboard of their own: trying the app out must not
+    /// replace what the person at the Mac has just copied.
+    private static var board: NSPasteboard {
+        #if DEBUG
+        if DemoContent.isActive { return NSPasteboard(name: NSPasteboard.Name("com.copywell.demo")) }
+        #endif
+        return .general
+    }
+
     /// Writes to the pasteboard without touching focus.
     static func write(_ content: PasteContent, plainText: Bool = false) {
-        let pasteboard = NSPasteboard.general
+        let pasteboard = board
         pasteboard.clearContents()
         switch content {
         case .text(let string):

@@ -248,11 +248,13 @@ struct QuickPasteRow: View {
                 Button { onPreview?() } label: { ClipThumbnail(image: thumbnail, size: Theme.Metric.iconSize) }
                     .buttonStyle(.hoverLift(scale: 1.06))
                     .help(L("Show this image"))
+                    .accessibilityLabel(L("Show this image"))
                     .viewerSource(item.id)
             } else {
                 Button { onPreview?() } label: { ClipBadge(item: item) }
                     .buttonStyle(.hoverLift(scale: 1.06))
                     .help(L("Show this clip"))
+                    .accessibilityLabel(L("Show this clip"))
                     .viewerSource(item.id)
             }
 

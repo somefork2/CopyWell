@@ -424,6 +424,13 @@ extension AnyTransition {
 }
 
 extension View {
+    /// Which way the chosen language reads, for a sheet. A sheet does not follow
+    /// the window under it: after Arabic was picked in the first-run guide the
+    /// window turned round and the guide on top of it did not.
+    func interfaceDirection() -> some View {
+        environment(\.layoutDirection, AppSettings.layoutDirection)
+    }
+
     /// Liquid Glass where the system has it, a dark material where it does not.
     @ViewBuilder
     func glassSurface<S: InsettableShape>(in shape: S) -> some View {

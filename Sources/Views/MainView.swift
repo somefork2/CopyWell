@@ -74,6 +74,7 @@ struct MainView: View {
         .searchable(text: $searchText, placement: .toolbar, prompt: L("Search clips"))
         .sheet(isPresented: $showingWelcome) {
             SetupWizard { showingWelcome = false }
+                .interfaceDirection()
         }
         .onAppear {
             showingWelcome = !AppSettings.shared.hasCompletedOnboarding
@@ -81,6 +82,7 @@ struct MainView: View {
         .sheet(isPresented: $subscriptions.showingPaywall) {
             PaywallView()
                 .environment(subscriptions)
+                .interfaceDirection()
         }
         .confirmationDialog(
             L("Clear clipboard history?"),

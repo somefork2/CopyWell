@@ -293,11 +293,13 @@ struct MenuBarRow: View {
                 Button { onPreview?() } label: { ClipThumbnail(image: thumbnail, size: Theme.Metric.compactIconSize) }
                     .buttonStyle(.hoverLift(scale: 1.1))
                     .help(L("Show this image"))
+                    .accessibilityLabel(L("Show this image"))
                     .viewerSource(item.id)
             } else {
                 Button { onPreview?() } label: { ClipBadge(item: item, size: Theme.Metric.compactIconSize) }
                     .buttonStyle(.hoverLift(scale: 1.1))
                     .help(L("Show this clip"))
+                    .accessibilityLabel(L("Show this clip"))
                     .viewerSource(item.id)
             }
 

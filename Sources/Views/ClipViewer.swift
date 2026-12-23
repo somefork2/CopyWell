@@ -898,6 +898,9 @@ struct ClipViewerBar: View {
         .foregroundStyle(.white)
         .padding(14)
         .frame(width: paneWidth)
+        // The pane lies on the picture itself. Over a white page the glass turned
+        // pale grey and the white words on it were hard to read.
+        .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .glassSurface(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 

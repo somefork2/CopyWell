@@ -73,9 +73,11 @@ struct SidebarView: View {
         .safeAreaInset(edge: .bottom) { statusFooter }
         .sheet(isPresented: $isCreatingBoard) {
             PinboardEditor(board: nil) { isCreatingBoard = false }
+                .interfaceDirection()
         }
         .sheet(item: $editingBoard) { board in
             PinboardEditor(board: board) { editingBoard = nil }
+                .interfaceDirection()
         }
     }
 
