@@ -32,6 +32,9 @@ final class TrialManager {
     private(set) var startDate: Date
 
     private init() {
+        #if DEBUG
+        DebugKeychain.forgetEarlierBuilds(service: Self.service, account: Self.account)
+        #endif
         if let stored = Self.readStartDate(service: Self.service, account: Self.account) {
             startDate = stored
         } else {
@@ -81,15 +84,20 @@ final class TrialManager {
     @discardableResult
     private static func writeStartDate(_ date: Date, service: String, account: String) -> Bool {
         let data = Data(String(date.timeIntervalSince1970).utf8)
-        let query: [String: Any] = [
+        let item: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock
         ]
-        SecItemDelete(query as CFDictionary)
-        return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
+        SecItemDelete(item as CFDictionary)
+        #if DEBUG
+        let marked = item.merging([kSecAttrComment as String: DebugKeychain.build]) { $1 }
+        return SecItemAdd(marked as CFDictionary, nil) == errSecSuccess
+        #else
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        #endif
     }
 
     #if DEBUG

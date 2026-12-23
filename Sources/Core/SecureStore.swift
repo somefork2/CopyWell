@@ -39,6 +39,9 @@ enum SecureStore {
         lock.lock()
         defer { lock.unlock() }
         if let cachedKey { return cachedKey }
+        #if DEBUG
+        DebugKeychain.forgetEarlierBuilds(service: service, account: account)
+        #endif
         switch loadKey() {
         case .found(let existing):
             cachedKey = existing
@@ -81,14 +84,19 @@ enum SecureStore {
 
     private static func storeKey(_ key: SymmetricKey) -> Bool {
         let data = key.withUnsafeBytes { Data($0) }
-        let query: [String: Any] = [
+        let item: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrAccount as String: account,
             kSecAttrService as String: service,
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         ]
-        SecItemDelete(query as CFDictionary)
-        return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
+        SecItemDelete(item as CFDictionary)
+        #if DEBUG
+        let marked = item.merging([kSecAttrComment as String: DebugKeychain.build]) { $1 }
+        return SecItemAdd(marked as CFDictionary, nil) == errSecSuccess
+        #else
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        #endif
     }
 }
