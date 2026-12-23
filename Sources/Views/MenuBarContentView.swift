@@ -46,7 +46,8 @@ struct MenuBarContentView: View {
     @Environment(\.openSettings) private var openSettings
 
     @State private var searchText = ""
-    @State private var previewItem: ClipboardItem?
+
+    @State private var lock = AppLock.shared
 
     private var results: [ClipboardItem] {
         guard !searchText.isEmpty else { return store.recent(limit: 12) }
@@ -60,19 +61,23 @@ struct MenuBarContentView: View {
                 recordingBanner
                 Divider()
             }
-            header
-            Divider()
-            list
-            if let previewItem {
+            if lock.isLocked {
+                LockView(source: "menu", compact: true)
+                    .frame(height: 270)
                 Divider()
-                InlineClipPreview(item: previewItem) { self.previewItem = nil }
-                    .frame(height: 210)
+                lockedFooter
+            } else {
+                header
+                Divider()
+                list
+                Divider()
+                footer
             }
-            Divider()
-            footer
         }
         .frame(width: 340)
         .elevatedSurface()
+        .onAppear { AppLock.shared.popoverIsOpen = true }
+        .onDisappear { AppLock.shared.popoverIsOpen = false }
     }
 
     /// While a recording runs, the menu bar icon is the one sure way back to
@@ -127,9 +132,7 @@ struct MenuBarContentView: View {
                         Button {
                             paste(item)
                         } label: {
-                            MenuBarRow(item: item) {
-                                previewItem = (previewItem?.id == item.id) ? nil : item
-                            }
+                            MenuBarRow(item: item) { ClipViewer.show(item) }
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
@@ -137,7 +140,7 @@ struct MenuBarContentView: View {
                                 item: item,
                                 onPaste: { paste(item) },
                                 onPastePlain: { paste(item, plainText: true) },
-                                onPreview: { previewItem = item }
+                                onPreview: { ClipViewer.show(item) }
                             )
                         }
                     }
@@ -153,16 +156,10 @@ struct MenuBarContentView: View {
 
     /// Tall enough for the rows we have, capped so the popover never runs off
     /// the screen.
-    ///
-    /// The cap has to come down when the inline preview is open, because that
-    /// adds its own 210 points below the list. Without this the popover asked
-    /// for more height than the screen has under the menu bar, and what fell
-    /// off the bottom was the footer.
     private var listHeight: CGFloat {
         let rows = CGFloat(results.count)
         let content = rows * (Theme.Metric.compactRowHeight + 1) + 12
-        let cap: CGFloat = previewItem == nil ? 420 : 210
-        return min(max(content, Theme.Metric.compactRowHeight + 12), cap)
+        return min(max(content, Theme.Metric.compactRowHeight + 12), 420)
     }
 
     private var footer: some View {
@@ -245,6 +242,24 @@ struct MenuBarContentView: View {
         }
     }
 
+    /// Locked or not, there is always a way to the window and a way to quit.
+    private var lockedFooter: some View {
+        HStack {
+            Button(L("Open CopyWell")) {
+                MenuBarPopover.dismiss()
+                coordinator.openMainWindow()
+            }
+            .buttonStyle(.hoverLink)
+            Spacer()
+            Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
+                .buttonStyle(.hoverIcon)
+                .help(L("Quit CopyWell"))
+        }
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
     private func paste(_ item: ClipboardItem, plainText: Bool = false) {
         // The popover has to go before the paste: it is holding focus, and the
         // keystroke needs to land in the app the user came from.
@@ -252,6 +267,7 @@ struct MenuBarContentView: View {
         guard let content = item.pasteContent else { return }
         store.recordUse(item)
         StatisticsTracker.shared.recordPaste()
+        Track.event("clip_copy", ["source": "menu", "kind": item.type.rawValue, "plain": plainText])
         PasteService.deliver(content, plainText: plainText)
     }
 }
@@ -265,17 +281,15 @@ struct MenuBarRow: View {
     var body: some View {
         HStack(spacing: 9) {
             if let thumbnail = item.thumbnailImage {
-                Button { onPreview?() } label: {
-                    Image(nsImage: thumbnail)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 22, height: 22)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-                .buttonStyle(.hoverLift(scale: 1.1))
-                .help(L("Show this image"))
+                Button { onPreview?() } label: { ClipThumbnail(image: thumbnail, size: Theme.Metric.compactIconSize) }
+                    .buttonStyle(.hoverLift(scale: 1.1))
+                    .help(L("Show this image"))
+                    .viewerSource(item.id)
             } else {
-                TypeBadge(type: item.type, size: 22)
+                Button { onPreview?() } label: { ClipBadge(item: item, size: Theme.Metric.compactIconSize) }
+                    .buttonStyle(.hoverLift(scale: 1.1))
+                    .help(L("Show this clip"))
+                    .viewerSource(item.id)
             }
 
             VStack(alignment: .leading, spacing: 0) {
@@ -305,5 +319,6 @@ struct MenuBarRow: View {
                     in: RoundedRectangle(cornerRadius: Theme.Metric.corner))
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: isHovered)
     }
 }

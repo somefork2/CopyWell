@@ -21,6 +21,13 @@ enum SidebarSection: Hashable, Identifiable {
     }
 }
 
+extension SidebarSection {
+    var eventName: String {
+        if case .pinboard = self { return "pinboard" }
+        return id
+    }
+}
+
 struct MainView: View {
     @Environment(ClipboardStore.self) private var store
     @Environment(SubscriptionManager.self) private var subscriptions
@@ -57,6 +64,8 @@ struct MainView: View {
                 Divider()
             }
             detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeOut(duration: 0.16), value: section)
         }
         .background(Theme.background)
         .themedWindow()
@@ -94,6 +103,10 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: .copyWellRequestSetupWizard)) { _ in
             showingWelcome = true
         }
+        .onChange(of: section) { _, new in
+            // The kind of place, never the name of a person's pinboard.
+            Track.event("screen_view", ["screen": new.eventName])
+        }
         .overlay(alignment: .top) { conflictBanner }
         .overlay(alignment: .bottom) { skipNotice }
     }
@@ -104,17 +117,18 @@ struct MainView: View {
     private var detail: some View {
         switch section {
         case .statistics:
-            StatisticsView()
+            StatisticsView().transition(.opacity)
         case .pasteStack:
-            PasteStackView()
+            PasteStackView().transition(.opacity)
         case .recordings:
-            RecordingsView(searchText: searchText)
+            RecordingsView(searchText: searchText).transition(.opacity)
         default:
             ClipboardListView(
                 items: filteredItems,
                 searchText: searchText,
                 typeFilter: $typeFilter
             )
+            .transition(.opacity)
         }
     }
 
@@ -154,7 +168,7 @@ struct MainView: View {
         // with that trade.
         ToolbarItemGroup {
             Button {
-                withAnimation(.easeInOut(duration: 0.18)) { showSidebar.toggle() }
+                withAnimation(Motion.spring) { showSidebar.toggle() }
             } label: {
                 Label(L("Sidebar"), systemImage: "sidebar.left")
             }

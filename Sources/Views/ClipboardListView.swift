@@ -9,16 +9,12 @@ struct ClipboardListView: View {
 
     @Environment(ClipboardStore.self) private var store
     @State private var selection: PersistentIdentifier?
-    @State private var previewItem: ClipboardItem?
 
     var body: some View {
         VStack(spacing: 0) {
             filterBar
             Divider()
             content
-        }
-        .sheet(item: $previewItem) { item in
-            ClipPreviewSheet(item: item) { previewItem = nil }
         }
         .overlay { keyboardCommands }
         .onReceive(NotificationCenter.default.publisher(for: .copyWellRequestPreviewSelection)) { _ in
@@ -51,7 +47,7 @@ struct ClipboardListView: View {
 
     private func previewSelection() {
         guard let item = selectedItem else { return }
-        previewItem = item
+        ClipViewer.show(item)
     }
 
     private func pasteSelection(plainText: Bool = false) {
@@ -131,7 +127,7 @@ struct ClipboardListView: View {
                     ClipboardItemRow(
                         item: item,
                         onPaste: { paste(item, plainText: false) },
-                        onPreview: { previewItem = item }
+                        onPreview: { ClipViewer.show(item) }
                     )
                     .tag(item.persistentModelID)
                     .listRowInsets(EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8))
@@ -145,11 +141,16 @@ struct ClipboardListView: View {
                             item: item,
                             onPaste: { paste(item, plainText: false) },
                             onPastePlain: { paste(item, plainText: true) },
-                            onPreview: { previewItem = item }
+                            onPreview: { ClipViewer.show(item) }
                         )
                     }
                     }
             }
+            // A new clip slides in at the top and a deleted one closes up. Keyed
+            // on the ends of the list, not on every id: that array would be
+            // built and compared for thousands of clips on every redraw.
+            .animation(Motion.spring, value: [items.first?.id, items.last?.id])
+            .animation(Motion.spring, value: items.count)
             .listStyle(.inset)
             .themedScrollBackground()
             .contextMenu {
@@ -166,6 +167,7 @@ struct ClipboardListView: View {
         store.recordUse(item)
         StatisticsTracker.shared.recordPaste()
         PasteService.write(content, plainText: plainText)
+        Track.event("clip_copy", ["source": "window", "kind": item.type.rawValue, "plain": plainText])
     }
 
     private func deleteSelection() {

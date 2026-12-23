@@ -17,7 +17,9 @@ enum Theme {
 
         @MainActor static var rowHeight: CGFloat { (52 * scale).rounded() }
         @MainActor static var compactRowHeight: CGFloat { (40 * scale).rounded() }
-        @MainActor static var iconSize: CGFloat { (26 * scale).rounded() }
+        /// Large enough to tell one picture from another without opening it.
+        @MainActor static var iconSize: CGFloat { (36 * scale).rounded() }
+        @MainActor static var compactIconSize: CGFloat { (28 * scale).rounded() }
         static let corner: CGFloat = 6
         static let gutter: CGFloat = 12
         static let sectionSpacing: CGFloat = 20
@@ -112,6 +114,23 @@ struct TypeBadge: View {
     }
 }
 
+/// The badge of one particular clip: a copied colour shows itself.
+struct ClipBadge: View {
+    let item: ClipboardItem
+    var size: CGFloat = Theme.Metric.iconSize
+
+    var body: some View {
+        if item.type == .color, let body = item.body {
+            let shape = RoundedRectangle(cornerRadius: Theme.Metric.corner, style: .continuous)
+            shape.fill(Color(clip: body))
+                .overlay(shape.strokeBorder(Theme.separator, lineWidth: 0.5))
+                .frame(width: size, height: size)
+        } else {
+            TypeBadge(type: item.type, size: size)
+        }
+    }
+}
+
 /// Keycap rendering used in hints and the shortcuts table.
 struct KeyCap: View {
     let text: String
@@ -185,12 +204,18 @@ struct EmptyStateView: View {
     var actionTitle: String?
     var action: (() -> Void)?
 
+    @State private var shown = false
+
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 30))
+                .font(.system(size: 30, weight: .light))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.accent)
+                .frame(width: 72, height: 72)
+                .background(Theme.accent.opacity(0.1), in: Circle())
+                .scaleEffect(shown || Motion.isReduced ? 1 : 0.7)
+                .padding(.bottom, 4)
             Text(title)
                 .font(.headline)
             Text(message)
@@ -204,7 +229,10 @@ struct EmptyStateView: View {
                     .padding(.top, 2)
             }
         }
+        .padding(12)
+        .opacity(shown ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { withAnimation(Motion.spring) { shown = true } }
     }
 }
 
@@ -221,6 +249,22 @@ extension Color {
         default: (a, r, g, b) = (255, 0, 0, 0)
         }
         self.init(.sRGB, red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255, opacity: Double(a) / 255)
+    }
+
+    /// A copied colour, in either of the forms recognised as one: a hex code or
+    /// `rgb(12, 34, 56)`.
+    init(clip text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.lowercased().hasPrefix("rgb") else {
+            self.init(hex: trimmed)
+            return
+        }
+        let parts = trimmed.split { !$0.isNumber }.compactMap { Double($0) }
+        guard parts.count >= 3 else {
+            self = .clear
+            return
+        }
+        self.init(.sRGB, red: min(parts[0], 255) / 255, green: min(parts[1], 255) / 255, blue: min(parts[2], 255) / 255)
     }
 
     /// Named accent colours offered in Settings.
@@ -349,6 +393,50 @@ extension View {
     }
 }
 
+// MARK: - Motion
+
+/// One rhythm for the whole app, and one place that respects Reduce Motion.
+///
+/// With Reduce Motion on, things still fade — a change nobody sees happen is
+/// harder to follow, not easier — but nothing travels, grows or bounces.
+@MainActor
+enum Motion {
+    static var isReduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    /// Things that move from one place to another.
+    static var spring: Animation { isReduced ? .easeOut(duration: 0.15) : .spring(response: 0.36, dampingFraction: 0.82) }
+    /// Small answers: a tick, a number, a highlight.
+    static var quick: Animation { isReduced ? .easeOut(duration: 0.1) : .spring(response: 0.24, dampingFraction: 0.86) }
+}
+
+extension AnyTransition {
+    /// Slides in from an edge; only fades when motion is reduced.
+    @MainActor
+    static func slide(from edge: Edge) -> AnyTransition {
+        Motion.isReduced ? .opacity : .move(edge: edge).combined(with: .opacity)
+    }
+
+    /// Grows into place, for things that appear where they stand.
+    @MainActor
+    static var pop: AnyTransition {
+        Motion.isReduced ? .opacity : .scale(scale: 0.92).combined(with: .opacity)
+    }
+}
+
+extension View {
+    /// Liquid Glass where the system has it, a dark material where it does not.
+    @ViewBuilder
+    func glassSurface<S: InsettableShape>(in shape: S) -> some View {
+        if #available(macOS 26.0, *) {
+            glassEffect(.regular, in: shape)
+        } else {
+            background(.ultraThinMaterial, in: shape)
+                .overlay(shape.strokeBorder(.white.opacity(0.16), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.25), radius: 14, y: 4)
+        }
+    }
+}
+
 // MARK: - Hover and press
 
 /// Every control answers the pointer. These three styles cover the app's
@@ -388,7 +476,7 @@ private struct HoverPlate: View {
             .padding(style.padding)
             .background(shape.fill(style.plate.opacity(amount)))
             .contentShape(shape)
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .scaleEffect(configuration.isPressed && !Motion.isReduced ? 0.94 : 1)
             .opacity(isEnabled ? 1 : 0.45)
             .onHover { hovered = $0 }
             .animation(.easeOut(duration: 0.12), value: hovered)
@@ -414,7 +502,7 @@ private struct HoverLift: View {
     var body: some View {
         let lifted = hovered && isEnabled && !configuration.isPressed
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : lifted ? scale : 1)
+            .scaleEffect(Motion.isReduced ? 1 : configuration.isPressed ? 0.96 : lifted ? scale : 1)
             .brightness(configuration.isPressed ? -0.04 : lifted ? 0.03 : 0)
             .shadow(color: .black.opacity(lifted ? 0.18 : 0), radius: lifted ? 5 : 0, y: lifted ? 2 : 0)
             .opacity(isEnabled ? 1 : 0.45)

@@ -1,6 +1,23 @@
 import AppKit
 import SwiftUI
 
+/// A clip's picture, small: the same in the window, the palette and the menu bar.
+struct ClipThumbnail: View {
+    let image: NSImage
+    let size: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Metric.corner, style: .continuous)
+        Image(nsImage: image)
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Theme.separator, lineWidth: 0.5))
+            .contentShape(shape)
+    }
+}
+
 /// One row of clipboard history.
 ///
 /// Fixed height, monochrome symbols, no gradients: the list should read like
@@ -135,22 +152,14 @@ struct ClipboardItemRow: View {
             // Clicking the picture is the obvious way to ask "what is this?",
             // so the thumbnail itself opens the preview.
             Button(action: onPreview) {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: Theme.Metric.iconSize, height: Theme.Metric.iconSize)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Metric.corner))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Theme.Metric.corner)
-                            .stroke(Theme.separator, lineWidth: 0.5)
-                    )
+                ClipThumbnail(image: image, size: Theme.Metric.iconSize)
                     .overlay {
                         if isHovered {
                             RoundedRectangle(cornerRadius: Theme.Metric.corner)
                                 .fill(.black.opacity(0.35))
                                 .overlay(
-                                    Image(systemName: "eye")
-                                        .font(.caption)
+                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                        .font(.caption.weight(.semibold))
                                         .foregroundStyle(.white)
                                 )
                         }
@@ -159,18 +168,19 @@ struct ClipboardItemRow: View {
             .buttonStyle(.hoverLift(scale: 1.06))
             .help(L("Show this image"))
             .accessibilityLabel(L("Show image"))
+            .viewerSource(item.id)
         } else {
             // Not only images: clicking the badge of any clip opens its preview,
             // which is the only way to read a long clip in full.
             Button(action: onPreview) {
-                TypeBadge(type: item.type)
+                ClipBadge(item: item)
                     .overlay {
                         if isHovered {
                             RoundedRectangle(cornerRadius: Theme.Metric.corner)
                                 .fill(Color(nsColor: .controlBackgroundColor))
                                 .overlay(
-                                    Image(systemName: "eye")
-                                        .font(.caption)
+                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                        .font(.caption.weight(.semibold))
                                         .foregroundStyle(.secondary)
                                 )
                         }
@@ -179,6 +189,7 @@ struct ClipboardItemRow: View {
             .buttonStyle(.hoverLift(scale: 1.06))
             .help(L("Show this clip"))
             .accessibilityLabel(L("Show clip"))
+            .viewerSource(item.id)
         }
     }
 

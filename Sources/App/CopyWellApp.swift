@@ -13,7 +13,7 @@ struct CopyWellApp: App {
 
     var body: some Scene {
         WindowGroup(id: "main") {
-            SubscriptionGate { MainView() }
+            SubscriptionGate { LockGate(source: "window") { MainView() } }
                 .environment(store)
                 .environment(coordinator)
                 .environment(settings)
@@ -46,7 +46,7 @@ struct CopyWellApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView()
+            LockGate(source: "settings") { SettingsView() }
                 .environment(store)
                 .environment(coordinator)
                 .environment(settings)
@@ -185,6 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSUpdateDynamicServices()
 
         MainActor.assumeIsolated {
+            AppLock.shared.start()
             AppCoordinator.shared.start()
             ThemeManager.shared.applyStoredTheme()
             #if DEBUG
@@ -204,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if CaptureDiagnostics.isTestingRecording { CaptureDiagnostics.testRecording() }
             if CaptureDiagnostics.isTestingScreenshotActions { CaptureDiagnostics.testScreenshotActions() }
             if CaptureDiagnostics.isTestingBarLayout { CaptureDiagnostics.testBarLayout() }
-            if ImageViewer.isDiagnosing { ImageViewer.diagnose() }
+            if ClipViewer.isDiagnosing { ClipViewer.diagnose() }
             if FeatureShots.isActive { FeatureShots.run() }
             #endif
 

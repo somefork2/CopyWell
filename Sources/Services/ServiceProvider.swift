@@ -62,6 +62,11 @@ final class ServiceProvider: NSObject {
             error.pointee = L("CopyWell is locked. Subscribe to carry on using it.") as NSString
             return
         }
+        // A Service has to answer on the spot and cannot wait for Touch ID.
+        guard !AppLock.shared.isLocked else {
+            error.pointee = L("Your clips are locked") as NSString
+            return
+        }
         guard let latest = ClipboardStore.shared.items.first,
               let text = latest.isSensitive ? nil : latest.body,
               !text.isEmpty else {
@@ -85,6 +90,11 @@ final class ServiceProvider: NSObject {
     ) {
         guard SubscriptionManager.shared.hasFullAccess else {
             error.pointee = L("CopyWell is locked. Subscribe to carry on using it.") as NSString
+            return
+        }
+        // A Service has to answer on the spot and cannot wait for Touch ID.
+        guard !AppLock.shared.isLocked else {
+            error.pointee = L("Your clips are locked") as NSString
             return
         }
         guard let latest = ClipboardStore.shared.items.first,

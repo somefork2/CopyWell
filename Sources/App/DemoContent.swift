@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+import AppKit
 import SwiftData
 
 /// Sample history used for App Store screenshots.
@@ -64,6 +64,46 @@ enum DemoContent {
                app: "Messages", minutesAgo: 155),
     ]
 
+    /// Two invented pictures, one larger than most screens and one small, both
+    /// with text in them.
+    @MainActor
+    private static func seedPictures(into context: ModelContext) {
+        let pictures: [(size: CGSize, title: String, lines: [String], minutes: Double)] = [
+            (CGSize(width: 1600, height: 1000), "Release plan", ["Design review — Tuesday", "Beta to 200 testers", "Launch on the 18th"], 2.5),
+            (CGSize(width: 300, height: 180), "Table 12", ["19:30, two guests"], 12),
+        ]
+        for picture in pictures {
+            let image = NSImage(size: picture.size, flipped: true) { rect in
+                NSGradient(colors: [NSColor(srgbRed: 0.98, green: 0.72, blue: 0.42, alpha: 1),
+                                    NSColor(srgbRed: 0.55, green: 0.36, blue: 0.68, alpha: 1)])?.draw(in: rect, angle: 60)
+                let unit = rect.height / 10
+                let card = rect.insetBy(dx: unit * 1.2, dy: unit * 1.2)
+                NSColor.white.setFill()
+                NSBezierPath(roundedRect: card, xRadius: unit * 0.4, yRadius: unit * 0.4).fill()
+                (picture.title as NSString).draw(at: CGPoint(x: card.minX + unit, y: card.minY + unit * 0.8), withAttributes: [
+                    .font: NSFont.systemFont(ofSize: unit * 1.1, weight: .bold), .foregroundColor: NSColor.black])
+                for (index, line) in picture.lines.enumerated() {
+                    (line as NSString).draw(at: CGPoint(x: card.minX + unit, y: card.minY + unit * (2.9 + CGFloat(index) * 1.2)), withAttributes: [
+                        .font: NSFont.systemFont(ofSize: unit * 0.66), .foregroundColor: NSColor.darkGray])
+                }
+                return true
+            }
+            guard let data = ImageStore.png(from: image, maxSize: nil), let decoded = NSImage(data: data) else { continue }
+            let hash = ContentHasher.hash(text: nil, url: nil, imageData: data)
+            let name = "\(hash.prefix(32)).png"
+            ImageStore.write(data: data, fileName: name)
+            let item = ClipboardItem(contentType: .image, contentHash: hash, imageFileName: name, sourceApp: "Keynote")
+            item.createdAt = Date().addingTimeInterval(-picture.minutes * 60)
+            item.imageThumbnail = ImageStore.thumbnail(from: decoded)
+            let pixels = ImageStore.pixelSize(of: decoded)
+            item.pixelWidth = Int(pixels.width)
+            item.pixelHeight = Int(pixels.height)
+            item.imageByteSize = data.count
+            item.extractedText = ([picture.title] + picture.lines).joined(separator: "\n")
+            context.insert(item)
+        }
+    }
+
     /// Fills a fresh context with the sample history and two pinboards.
     @MainActor
     static func seed(into context: ModelContext) {
@@ -94,6 +134,7 @@ enum DemoContent {
             if index == 10 { item.pinboard = replies }
             context.insert(item)
         }
+        seedPictures(into: context)
         try? context.save()
     }
 }

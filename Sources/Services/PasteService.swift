@@ -19,10 +19,18 @@ enum PasteService {
     private(set) static var previousApp: NSRunningApplication?
 
     static func rememberFrontmostApp() {
-        let ours = NSRunningApplication.current.processIdentifier
-        if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != ours {
+        if let front = NSWorkspace.shared.frontmostApplication, isSomewhereToReturn(front) {
             previousApp = front
         }
+    }
+
+    /// The system's own Touch ID and password dialogs come to the front as apps.
+    /// Nobody was working in them, and focus must not be handed back there.
+    private static func isSomewhereToReturn(_ app: NSRunningApplication) -> Bool {
+        guard app.processIdentifier != NSRunningApplication.current.processIdentifier else { return false }
+        let dialogs = ["com.apple.LocalAuthentication.UIAgent", "com.apple.LocalAuthenticationRemoteService",
+                       "com.apple.SecurityAgent", "com.apple.coreautha"]
+        return !dialogs.contains(app.bundleIdentifier ?? "")
     }
 
     /// Keeps `previousApp` current at all times, so focus can always be handed
@@ -33,9 +41,10 @@ enum PasteService {
             object: nil,
             queue: .main
         ) { note in
-            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  app.processIdentifier != NSRunningApplication.current.processIdentifier else { return }
-            MainActor.assumeIsolated { previousApp = app }
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            MainActor.assumeIsolated {
+                if isSomewhereToReturn(app) { previousApp = app }
+            }
         }
         rememberFrontmostApp()
     }

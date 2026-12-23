@@ -19,7 +19,6 @@ struct QuickPasteView: View {
     @Environment(ClipboardStore.self) private var store
     @State private var searchText = ""
     @State private var selection = 0
-    @State private var previewItem: ClipboardItem?
     @FocusState private var searchFocused: Bool
 
     /// Hover reports a row as hovered whenever the row moves under a stationary
@@ -44,15 +43,6 @@ struct QuickPasteView: View {
             searchField
             Divider()
             content
-            if let previewItem {
-                Divider()
-                // A sheet cannot present over a floating panel, and a second
-                // window would steal focus from the palette. The preview lives
-                // inside the palette instead.
-                InlineClipPreview(item: previewItem) { self.previewItem = nil }
-                    .frame(height: 230)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
             Divider()
             footer
         }
@@ -127,7 +117,7 @@ struct QuickPasteView: View {
                                 item: item,
                                 index: index,
                                 isSelected: index == selection,
-                                onPreview: { preview(item) }
+                                onPreview: { ClipViewer.show(item) }
                             )
                             .id(index)
                             .contentShape(Rectangle())
@@ -227,15 +217,7 @@ struct QuickPasteView: View {
 
     private func showPreview() {
         guard results.indices.contains(selection) else { return }
-        withAnimation(.easeOut(duration: 0.15)) {
-            previewItem = (previewItem?.id == results[selection].id) ? nil : results[selection]
-        }
-    }
-
-    private func preview(_ item: ClipboardItem) {
-        withAnimation(.easeOut(duration: 0.15)) {
-            previewItem = (previewItem?.id == item.id) ? nil : item
-        }
+        ClipViewer.show(results[selection])
     }
 
     private func deleteSelected() {
@@ -263,21 +245,15 @@ struct QuickPasteRow: View {
             }
 
             if let thumbnail = item.thumbnailImage {
-                Button { onPreview?() } label: {
-                    Image(nsImage: thumbnail)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: Theme.Metric.iconSize, height: Theme.Metric.iconSize)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.Metric.corner))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Theme.Metric.corner)
-                                .stroke(Theme.separator, lineWidth: 0.5)
-                        )
-                }
-                .buttonStyle(.hoverLift(scale: 1.06))
-                .help(L("Show this image"))
+                Button { onPreview?() } label: { ClipThumbnail(image: thumbnail, size: Theme.Metric.iconSize) }
+                    .buttonStyle(.hoverLift(scale: 1.06))
+                    .help(L("Show this image"))
+                    .viewerSource(item.id)
             } else {
-                TypeBadge(type: item.type)
+                Button { onPreview?() } label: { ClipBadge(item: item) }
+                    .buttonStyle(.hoverLift(scale: 1.06))
+                    .help(L("Show this clip"))
+                    .viewerSource(item.id)
             }
 
             VStack(alignment: .leading, spacing: 1) {
@@ -323,262 +299,5 @@ struct QuickPasteRow: View {
         .frame(height: Theme.Metric.rowHeight)
         .background(isSelected ? Theme.selection.opacity(0.25) : .clear,
                     in: RoundedRectangle(cornerRadius: Theme.Metric.corner))
-    }
-}
-
-/// Full preview of a clip: the image at full size, and the text recognised in
-/// it shown separately so it can be read and copied on its own.
-struct ClipPreviewSheet: View {
-    let item: ClipboardItem
-    let onClose: () -> Void
-
-    @State private var copiedRecognisedText = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            header
-            Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    body(for: item)
-                    if item.type == .image { recognisedTextSection }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .padding(16)
-        .frame(width: 560, height: 520)
-    }
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            if let thumbnail = item.thumbnailImage {
-                Image(nsImage: thumbnail)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 30, height: 30)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Metric.corner))
-            } else {
-                TypeBadge(type: item.type, size: 30)
-            }
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.displayTitle)
-                    .font(.headline)
-                    .lineLimit(1)
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer()
-
-            Button(L("Copy")) {
-                guard let content = item.pasteContent else { return }
-                PasteService.write(content)
-            }
-            Button(L("Done"), action: onClose)
-                .keyboardShortcut(.defaultAction)
-        }
-    }
-
-    private var subtitle: String {
-        var parts = [item.type.displayName]
-        if item.type == .image {
-            let summary = item.imageSummary
-            if !summary.isEmpty { parts.append(summary) }
-        }
-        if let app = item.sourceApp { parts.append(app) }
-        parts.append(item.createdAt.formatted(
-            Date.FormatStyle(date: .abbreviated, time: .shortened, locale: LanguageBundle.locale)))
-        return parts.joined(separator: " · ")
-    }
-
-    @ViewBuilder
-    private func body(for item: ClipboardItem) -> some View {
-        if let image = item.imageData.flatMap(NSImage.init(data:)) {
-            ExpandableImage(image: image, item: item, cornerRadius: 8)
-        } else if item.type == .image {
-            EmptyStateView(
-                icon: "photo.badge.exclamationmark",
-                title: L("Image unavailable"),
-                message: L("The stored file for this clip could not be read.")
-            )
-            .frame(height: 160)
-        } else if item.isSensitive {
-            Text(L("This item is stored encrypted and is not shown in previews."))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-        } else {
-            Text(item.displayBody)
-                .font(item.type == .code ? .body.monospaced() : .body)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    @ViewBuilder
-    private var recognisedTextSection: some View {
-        Divider()
-        HStack {
-            Label(L("Recognised text"), systemImage: "text.viewfinder")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Spacer()
-            if let recognised = item.extractedText, !recognised.isEmpty {
-                Button(copiedRecognisedText ? L("Copied") : L("Copy Text")) {
-                    PasteService.write(.text(recognised))
-                    copiedRecognisedText = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        copiedRecognisedText = false
-                    }
-                }
-                .buttonStyle(.hoverLink)
-                .font(.caption)
-            }
-        }
-
-        if let recognised = item.extractedText, !recognised.isEmpty {
-            Text(recognised)
-                .font(.callout)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .background(Theme.secondaryBackground, in: RoundedRectangle(cornerRadius: 6))
-        } else {
-            Text(L("No text was found in this image."))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
-
-/// Preview shown inside the palette and the menu bar popover.
-///
-/// Neither surface can present a sheet: a floating panel has nothing to attach
-/// one to, and a popover closes when another window takes focus. Showing the
-/// preview in place avoids both problems and keeps the list visible.
-struct InlineClipPreview: View {
-    let item: ClipboardItem
-    let onClose: () -> Void
-
-    @State private var copied = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            header
-            Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    visual
-                    recognisedText
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 8)
-            }
-        }
-        .padding(.top, 8)
-        .background(Theme.secondaryBackground.opacity(0.4))
-    }
-
-    private var header: some View {
-        HStack(spacing: 6) {
-            Image(systemName: item.type == .image ? "photo" : "doc.text")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer()
-            if item.type == .image, item.imageFileName != nil {
-                Button {
-                    ImageViewer.show(item)
-                } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.hoverPlate(padding: 3, cornerRadius: 10))
-                .help(L("Open full size"))
-                .accessibilityLabel(L("Open full size"))
-            }
-            Button {
-                onClose()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.tertiary)
-            }
-            .buttonStyle(.hoverPlate(padding: 2, cornerRadius: 10))
-            .help(L("Close preview"))
-        }
-        .padding(.horizontal, 10)
-    }
-
-    private var subtitle: String {
-        var parts: [String] = []
-        if item.type == .image {
-            let summary = item.imageSummary
-            parts.append(summary.isEmpty ? L("Image") : summary)
-        } else {
-            parts.append(item.type.displayName)
-        }
-        if let app = item.sourceApp { parts.append(app) }
-        return parts.joined(separator: " · ")
-    }
-
-    @ViewBuilder
-    private var visual: some View {
-        if let image = item.imageData.flatMap(NSImage.init(data:)) {
-            ExpandableImage(image: image, item: item, maxHeight: 150)
-        } else if item.type == .image {
-            Text(L("The stored file for this image could not be read."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else if item.isSensitive {
-            Text(L("Stored encrypted; not shown in previews."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else {
-            Text(item.displayBody)
-                .font(item.type == .code ? .caption.monospaced() : .callout)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    @ViewBuilder
-    private var recognisedText: some View {
-        if item.type == .image {
-            HStack(spacing: 5) {
-                Label(L("Recognised text"), systemImage: "text.viewfinder")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if let recognised = item.extractedText, !recognised.isEmpty {
-                    Button(copied ? L("Copied") : L("Copy")) {
-                        PasteService.write(.text(recognised))
-                        copied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-                    }
-                    .buttonStyle(.hoverLink)
-                    .font(.caption2)
-                }
-            }
-
-            if let recognised = item.extractedText, !recognised.isEmpty {
-                Text(recognised)
-                    .font(.caption)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Text(L("No text was found in this image."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
     }
 }

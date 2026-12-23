@@ -57,6 +57,13 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The order they are read in on the subscription screen: what people came
+    /// for first, the housekeeping last.
+    static let byWeight: [PremiumFeature] = [
+        .unlimitedHistory, .screenshots, .screenRecording, .pasteStack, .unlimitedPinboards,
+        .smartCategorize, .cloudSync, .customShortcuts, .statistics, .exportImport, .autoCleanup,
+    ]
+
     /// Plain, checkable claims — every one of these is implemented.
     var summary: String {
         switch self {
@@ -287,6 +294,7 @@ final class SubscriptionManager {
         }
         purchaseInFlight = true
         defer { purchaseInFlight = false }
+        Track.event("purchase_start", ["plan": productID])
 
         do {
             let result = try await product.purchase()
@@ -297,12 +305,14 @@ final class SubscriptionManager {
                     await refreshEntitlement(justPurchased: transaction)
                     showingPaywall = false
                     lastError = nil
+                    Track.event("purchase_done", ["plan": productID, "result": "bought"])
                     return .purchased
                 }
                 lastError = L("This purchase could not be verified.")
                 return .unverified
             case .userCancelled:
                 lastError = nil
+                Track.event("purchase_done", ["plan": productID, "result": "cancelled"])
                 return .cancelled
             case .pending:
                 lastError = L("Your purchase is pending approval.")

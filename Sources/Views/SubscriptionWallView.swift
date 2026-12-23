@@ -14,10 +14,7 @@ struct SubscriptionWallView: View {
             Spacer(minLength: 0)
 
             VStack(spacing: 18) {
-                Image(systemName: "lock")
-                    .font(.system(size: 42))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Theme.accent)
+                ClipFan(scale: 0.62)
 
                 VStack(spacing: 8) {
                     Text(title)

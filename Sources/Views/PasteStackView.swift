@@ -45,7 +45,7 @@ struct PasteStackView: View {
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(index < stack.currentIndex ? .tertiary : .secondary)
                         .frame(width: 18)
-                    TypeBadge(type: item.type)
+                    ClipBadge(item: item)
                     Text(item.previewText)
                         .lineLimit(1)
                         .truncationMode(.middle)

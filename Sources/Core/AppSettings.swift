@@ -71,6 +71,7 @@ final class AppSettings {
     var preferredLanguage: String? {
         didSet {
             guard preferredLanguage != oldValue else { return }
+            Track.event("language_change", ["from": oldValue ?? "system", "to": preferredLanguage ?? "system"])
             if let preferredLanguage {
                 defaults.set([preferredLanguage], forKey: "AppleLanguages")
             } else {

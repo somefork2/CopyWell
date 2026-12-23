@@ -15,6 +15,10 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
     private var localMonitor: Any?
     /// True when the palette was opened while CopyWell itself was in front.
     private var openedFromOurApp = false
+    /// Set by the setup guide while the person is trying the palette out: the
+    /// clip goes on the clipboard as usual, but CopyWell stays in front instead
+    /// of sending them to the app they came from.
+    var onPracticePick: (() -> Void)?
     /// When the palette last closed itself because it lost the keyboard.
     private var lastDismissalByFocusLoss: Date?
 
@@ -42,6 +46,12 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
         // Locked means locked: the palette is the whole product, so it does not
         // appear at all until a subscription is active.
         guard SubscriptionManager.shared.hasFullAccess else { return }
+        // Asked for by name, so the question comes first and the palette after.
+        if AppLock.shared.isLocked {
+            PasteService.rememberFrontmostApp()
+            AppLock.shared.whenUnlocked(source: "palette") { [weak self] in self?.show() }
+            return
+        }
         openedFromOurApp = NSWorkspace.shared.frontmostApplication?.processIdentifier
             == NSRunningApplication.current.processIdentifier
         PasteService.rememberFrontmostApp()
@@ -67,11 +77,19 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
         // insertion point worked.
         panel.makeKeyAndOrderFront(nil)
         installEscapeMonitor()
+        Track.event("screen_view", ["screen": "palette"])
+    }
+
+    /// The lock has come down over everything, the palette included.
+    func hideForLock() {
+        removeEscapeMonitor()
+        panel?.orderOut(nil)
     }
 
     func hide() {
         removeEscapeMonitor()
         panel?.orderOut(nil)
+        defer { AppLock.shared.left() }
         // Hand focus back to where the user came from — but only if that was
         // somewhere else. Opened from CopyWell's own window, activating the
         // previous app pushes that window behind everything, and with no Dock
@@ -132,6 +150,13 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
         guard let content = item.pasteContent else { return }
         ClipboardStore.shared.recordUse(item)
         StatisticsTracker.shared.recordPaste()
+        Track.event("clip_copy", ["source": "palette", "kind": item.type.rawValue, "plain": plainText])
+        if let onPracticePick {
+            PasteService.write(content, plainText: plainText)
+            SoundPlayer.play(.pasted)
+            onPracticePick()
+            return
+        }
         PasteService.deliver(content, plainText: plainText)
     }
 
@@ -162,7 +187,7 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
     private func installEscapeMonitor() {
         removeEscapeMonitor()
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53 { // Escape
+            if event.keyCode == 53, !ClipViewer.isPresented { // Escape
                 self?.hide()
                 return nil
             }
@@ -177,7 +202,18 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
         }
     }
 
+    /// The viewer opened from here has gone because the person clicked
+    /// elsewhere, so the palette goes too, as it would have done itself.
+    func viewerLostFocus() {
+        guard isVisible, panel?.isKeyWindow == false else { return }
+        lastDismissalByFocusLoss = Date()
+        hide()
+    }
+
     func windowDidResignKey(_ notification: Notification) {
+        // Looking at a clip is not leaving: the palette waits underneath, and
+        // the picture goes back into its row.
+        if ClipViewer.isPresented { return }
         // Clicking away dismisses the palette, like Spotlight.
         lastDismissalByFocusLoss = Date()
         hide()

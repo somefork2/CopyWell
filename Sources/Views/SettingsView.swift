@@ -10,6 +10,8 @@ struct SettingsView: View {
                 .tabItem { Label(L("General"), systemImage: "gearshape") }
             PrivacySettings()
                 .tabItem { Label(L("Privacy"), systemImage: "hand.raised") }
+            RecordingSettings()
+                .tabItem { Label(L("Recordings"), systemImage: "record.circle") }
             ShortcutSettings()
                 .tabItem { Label(L("Shortcuts"), systemImage: "command") }
             AppearanceSettings()
@@ -19,10 +21,10 @@ struct SettingsView: View {
             SubscriptionSettings()
                 .tabItem { Label(L("Subscription"), systemImage: "creditcard") }
         }
-        // Six tabs, and the labels are long in several of the languages we
+        // Seven tabs, and the labels are long in several of the languages we
         // ship: at 560 the last two fell into the ">>" overflow menu and could
         // not be reached at all. Sized for the longest of them.
-        .frame(width: 780)
+        .frame(width: 860)
         .themedWindow()
     }
 }
@@ -46,6 +48,19 @@ struct GeneralSettings: View {
         @Bindable var settings = settings
 
         Form {
+            Section {
+                LanguagePicker()
+                Picker(L("Text size"), selection: $settings.textSize) {
+                    ForEach(TextSizePreference.allCases) { size in
+                        Text(size.displayName).tag(size)
+                    }
+                }
+            } footer: {
+                Text(L("The language changes as soon as it is picked. Text size scales every label, and the rows grow with it; it is independent of the system-wide setting."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section {
                 Toggle(L("Launch CopyWell at login"), isOn: $settings.launchAtLogin)
                 Toggle(L("Show icon in the Dock"), isOn: $settings.showInDock)
@@ -77,73 +92,6 @@ struct GeneralSettings: View {
                 Text(L("Sound"))
             } footer: {
                 Text(L("Off after installation. Changing a sound plays it."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Toggle(L("Record the Mac's sound"), isOn: $settings.recordSystemAudio)
-                Toggle(L("Show the pointer in recordings"), isOn: $settings.recordShowsPointer)
-                Toggle(L("Show clicks in recordings"), isOn: $settings.recordShowsClicks)
-                Toggle(L("Count down before recording"), isOn: $settings.recordCountdown)
-                Toggle(L("Open the recording when it is finished"), isOn: $settings.openRecordingWhenDone)
-                LabeledContent(L("Screen Recording permission")) {
-                    if ScreenCaptureAccess.isGranted {
-                        Label(L("Allowed"), systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                    } else {
-                        Button(L("Open System Settings")) {
-                            NSWorkspace.shared.open(ScreenCaptureAccess.settingsURL)
-                        }
-                    }
-                }
-            } header: {
-                Text(L("Screenshots & Recording"))
-            } footer: {
-                Text(L("Screenshots are copied and added to your history; ⌘S in the overlay saves them to a file instead. Recordings are saved to Movies ▸ CopyWell and copied as a file. Both need the Screen Recording permission, which is asked for the first time you use them."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            RecordingPresenterSettings()
-
-            // macOS ships both of these switched off, and neither can be
-            // turned on from inside an app — only pointed at. Without this
-            // section people cannot find them: the entries are called Services
-            // and Finder Extensions in System Settings, not "right-click menu",
-            // which is what they are looking for.
-            Section {
-                Button(L("Finder Extensions…")) {
-                    FIFinderSyncController.showExtensionManagementInterface()
-                }
-                Button(L("Keyboard Shortcuts ▸ Services…")) {
-                    NSUpdateDynamicServices()
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.keyboard?Shortcuts") {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
-                Button(L("Show the setup guide again")) {
-                    AppCoordinator.shared.showSetupGuide()
-                }
-            } header: {
-                Text(L("Right-click menu"))
-            } footer: {
-                Text(L("CopyWell's right-click entries are macOS Services, which macOS keeps switched off until someone chooses otherwise. In that list the groups start collapsed; the CopyWell entries live under Text, Images, and Files and Folders. The Finder menu is a separate switch, under Finder Extensions."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                LanguagePicker()
-                Picker(L("Text size"), selection: $settings.textSize) {
-                    ForEach(TextSizePreference.allCases) { size in
-                        Text(size.displayName).tag(size)
-                    }
-                }
-            } header: {
-                Text(L("Accessibility"))
-            } footer: {
-                Text(L("The language changes as soon as it is picked. Text size scales every label, and the rows grow with it; it is independent of the system-wide setting."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -185,6 +133,54 @@ struct GeneralSettings: View {
             } header: {
                 Text(L("History"))
             }
+
+            Section {
+                Button(L("Show the setup guide again")) {
+                    AppCoordinator.shared.showSetupGuide()
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .themedScrollBackground()
+    }
+}
+
+// MARK: - Recording
+
+/// Screenshots and recordings, with the camera and the microphone. They used to
+/// sit in the middle of General, between the sounds and the language.
+struct RecordingSettings: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+
+        Form {
+            Section {
+                Toggle(L("Record the Mac's sound"), isOn: $settings.recordSystemAudio)
+                Toggle(L("Show the pointer in recordings"), isOn: $settings.recordShowsPointer)
+                Toggle(L("Show clicks in recordings"), isOn: $settings.recordShowsClicks)
+                Toggle(L("Count down before recording"), isOn: $settings.recordCountdown)
+                Toggle(L("Open the recording when it is finished"), isOn: $settings.openRecordingWhenDone)
+                LabeledContent(L("Screen Recording permission")) {
+                    if ScreenCaptureAccess.isGranted {
+                        Label(L("Allowed"), systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Button(L("Open System Settings")) {
+                            NSWorkspace.shared.open(ScreenCaptureAccess.settingsURL)
+                        }
+                    }
+                }
+            } header: {
+                Text(L("Screenshots & Recording"))
+            } footer: {
+                Text(L("Screenshots are copied and added to your history; ⌘S in the overlay saves them to a file instead. Recordings are saved to Movies ▸ CopyWell and copied as a file. Both need the Screen Recording permission, which is asked for the first time you use them."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            RecordingPresenterSettings()
         }
         .formStyle(.grouped)
         .themedScrollBackground()
@@ -192,6 +188,42 @@ struct GeneralSettings: View {
 }
 
 // MARK: - Privacy
+
+/// The Touch ID switch. It is not a plain toggle: switching off has to be
+/// allowed first, so the switch moves only when the answer is in.
+struct LockSettings: View {
+    @State private var lock = AppLock.shared
+    @State private var canLock = AppLock.shared.canAuthenticate()
+
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding(
+                get: { lock.isEnabled },
+                set: { on in Task { await lock.setEnabled(on) } }
+            )) {
+                Label(AppLock.hasTouchID ? L("Lock with Touch ID") : L("Lock with the Mac's password"),
+                      systemImage: AppLock.hasTouchID ? "touchid" : "lock")
+            }
+            .disabled(!canLock || lock.isAsking)
+
+            if lock.isEnabled {
+                Picker(L("Lock again"), selection: $lock.delay) {
+                    ForEach(LockDelay.allCases) { delay in
+                        Text(delay.title).tag(delay)
+                    }
+                }
+            }
+        } footer: {
+            Text(canLock
+                 ? L("CopyWell locks when it starts and whenever you leave it. The Mac's password works too. What you copy is still recorded.")
+                 : L("Set a password for this Mac in System Settings to use the lock."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .animation(Motion.quick, value: lock.isEnabled)
+        .onAppear { canLock = lock.canAuthenticate() }
+    }
+}
 
 struct PrivacySettings: View {
     @Environment(AppSettings.self) private var settings
@@ -202,6 +234,8 @@ struct PrivacySettings: View {
         @Bindable var settings = settings
 
         Form {
+            LockSettings()
+
             Section {
                 Toggle(L("Ignore items marked secret by other apps"), isOn: $settings.skipConcealedPasteboard)
                 Toggle(L("Never record anything that looks like a password"), isOn: $settings.skipPasswords)
@@ -279,6 +313,29 @@ struct ShortcutSettings: View {
 
             Section {
                 Button(L("Reset All Shortcuts")) { manager.resetToDefaults() }
+            }
+
+            // macOS ships both of these switched off, and neither can be
+            // turned on from inside an app — only pointed at. Without this
+            // section people cannot find them: the entries are called Services
+            // and Finder Extensions in System Settings, not "right-click menu",
+            // which is what they are looking for.
+            Section {
+                Button(L("Finder Extensions…")) {
+                    FIFinderSyncController.showExtensionManagementInterface()
+                }
+                Button(L("Keyboard Shortcuts ▸ Services…")) {
+                    NSUpdateDynamicServices()
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.keyboard?Shortcuts") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+            } header: {
+                Text(L("Right-click menu"))
+            } footer: {
+                Text(L("CopyWell's right-click entries are macOS Services, which macOS keeps switched off until someone chooses otherwise. In that list the groups start collapsed; the CopyWell entries live under Text, Images, and Files and Folders. The Finder menu is a separate switch, under Finder Extensions."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

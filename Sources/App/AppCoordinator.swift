@@ -47,7 +47,12 @@ final class AppCoordinator {
         monitor.startMonitoring()
         #endif
 
+        #if DEBUG
+        // The installed copy owns these keys, and a demo run must not take them.
+        if !DemoContent.isActive { registerShortcuts() }
+        #else
         registerShortcuts()
+        #endif
         observeDayChanges()
         // Only lists Movies ▸ CopyWell, for the sidebar's count; it asks for
         // nothing and opens no device.
@@ -81,16 +86,22 @@ final class AppCoordinator {
 
     private func registerShortcuts() {
         shortcuts.setHandler(for: .quickPaste) { Self.unlocked { QuickPastePanel.shared.toggle() } }
-        shortcuts.setHandler(for: .pastePrevious) { [weak self] in Self.unlocked { self?.pastePrevious() } }
-        shortcuts.setHandler(for: .pastePlainText) { [weak self] in Self.unlocked { self?.pastePlainText() } }
+        // These three hand clips out, so they wait for the Touch ID lock too.
+        shortcuts.setHandler(for: .pastePrevious) { [weak self] in Self.opened { self?.pastePrevious() } }
+        shortcuts.setHandler(for: .pastePlainText) { [weak self] in Self.opened { self?.pastePlainText() } }
         shortcuts.setHandler(for: .pinLast) { [weak self] in Self.unlocked { self?.pinLast() } }
         shortcuts.setHandler(for: .togglePause) { [weak self] in Self.unlocked { self?.togglePause() } }
-        shortcuts.setHandler(for: .pasteStackNext) { [weak self] in Self.unlocked { self?.pasteStackNext() } }
+        shortcuts.setHandler(for: .pasteStackNext) { [weak self] in Self.opened { self?.pasteStackNext() } }
         shortcuts.setHandler(for: .captureScreenshot) { Self.unlocked { ScreenshotController.start() } }
         shortcuts.setHandler(for: .recordScreen) { Self.unlocked { ScreenRecorder.shared.toggle() } }
 
         shortcuts.registerAll()
         updateConflictMessage()
+    }
+
+    /// Runs `action` once both locks are off: the subscription's and Touch ID's.
+    static func opened(_ action: @escaping @MainActor () -> Void) {
+        unlocked { AppLock.shared.whenUnlocked(source: "shortcut", action) }
     }
 
     /// Runs `action` only while the app is unlocked. A shortcut that silently

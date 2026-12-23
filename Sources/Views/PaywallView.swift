@@ -12,6 +12,8 @@ struct PaywallView: View {
     @Environment(SubscriptionManager.self) private var manager
 
     @State private var selectedProductID = SubscriptionManager.annualID
+    @State private var openedAt = Date()
+    @State private var shown = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,44 +24,63 @@ struct PaywallView: View {
             plans
             purchaseControls
         }
-        .frame(width: 460, height: 660)
+        .frame(width: 480, height: 700)
+        .background(Theme.background)
+        .onAppear {
+            openedAt = Date()
+            Track.event("paywall_view", ["trial": subscriptionState])
+            withAnimation(Motion.spring.delay(0.15)) { shown = true }
+        }
+        .onDisappear { Track.event("paywall_close", ["seconds": Int(Date().timeIntervalSince(openedAt))]) }
         .task {
             if manager.products.isEmpty { await manager.loadProducts() }
         }
     }
 
+    private var subscriptionState: String {
+        manager.isPro ? "pro" : manager.isInFreeTrial ? "trial" : "ended"
+    }
+
     // MARK: - Header
 
     private var header: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Spacer()
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.hoverIcon)
-                .accessibilityLabel(L("Close"))
-            }
-
-            Image(systemName: "clipboard")
-                .font(.system(size: 34))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Theme.accent)
+        VStack(spacing: 6) {
+            ClipFan(scale: 0.66)
 
             Text(L("CopyWell Pro"))
-                .font(.title2.weight(.semibold))
+                .font(.title.weight(.bold))
 
             Text(L("Everything in CopyWell, for as long as you subscribe."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+
+            // Someone inside the trial is told so here, before the price.
+            if !manager.isPro, manager.isInFreeTrial {
+                Text(TrialManager.shared.summary)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.accent)
+                    .multilineTextAlignment(.center)
+            }
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
-        .padding(.top, 16)
-        .padding(.bottom, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 14)
+        .overlay(alignment: .topTrailing) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20, height: 20)
+            }
+            .buttonStyle(.hoverPlate(rest: 0.06, padding: 4, cornerRadius: 14))
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel(L("Close"))
+            .padding(12)
+        }
     }
 
     // MARK: - Features
@@ -67,7 +88,7 @@ struct PaywallView: View {
     private var featureList: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(PremiumFeature.allCases) { feature in
+                ForEach(Array(PremiumFeature.byWeight.enumerated()), id: \.element) { index, feature in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: feature.icon)
                             .symbolRenderingMode(.hierarchical)
@@ -83,6 +104,9 @@ struct PaywallView: View {
                         }
                         Spacer(minLength: 0)
                     }
+                    .opacity(shown ? 1 : 0)
+                    .offset(y: shown || Motion.isReduced ? 0 : 10)
+                    .animation(Motion.spring.delay(Double(min(index, 6)) * 0.05 + 0.25), value: shown)
                 }
             }
             .padding(.horizontal, 24)
@@ -119,7 +143,8 @@ struct PaywallView: View {
                             : nil,
                         isSelected: selectedProductID == product.id
                     ) {
-                        selectedProductID = product.id
+                        Track.event("plan_select", ["plan": product.id])
+                        withAnimation(Motion.quick) { selectedProductID = product.id }
                     }
                 }
             }
