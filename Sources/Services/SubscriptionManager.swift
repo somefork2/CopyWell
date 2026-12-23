@@ -153,7 +153,7 @@ final class SubscriptionManager {
     #if DEBUG
     /// Forces the locked state for screenshots and manual checks, without
     /// touching the real trial date in the keychain. Release has no such flag.
-    var forcedLock = false
+    var forcedLock = CommandLine.arguments.contains("--trial-ended")
     #endif
 
     /// Everything is unlocked while the trial runs, without anyone having to
