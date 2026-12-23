@@ -297,8 +297,7 @@ struct SetupWizard: View {
             }
             Text(sample.text)
                 .font(.callout)
-                .lineLimit(1)
-                .truncationMode(.middle)
+                .lineLimit(2, reservesSpace: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

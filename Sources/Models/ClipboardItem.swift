@@ -193,7 +193,7 @@ final class ClipboardItem {
         var parts: [String] = []
         if let dimensions = imageDimensionsText { parts.append(dimensions) }
         if imageByteSize > 0 {
-            parts.append(ByteCountFormatter.string(fromByteCount: Int64(imageByteSize), countStyle: .file))
+            parts.append(Int64(imageByteSize).fileSize)
         }
         let words = recognizedWordCount
         if words > 0 {
@@ -253,7 +253,9 @@ extension Date {
         if elapsed < 10 { return L("now") }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = LanguageBundle.locale
-        formatter.unitsStyle = .abbreviated
+        // Abbreviated is "-6 мин" in Russian, French and a few more: a sum, not
+        // a time ago.
+        formatter.unitsStyle = .short
         return formatter.localizedString(for: self, relativeTo: Date())
     }
 }

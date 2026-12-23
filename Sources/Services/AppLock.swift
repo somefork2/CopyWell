@@ -239,6 +239,9 @@ struct LockView: View {
                     .foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
+            // A width of its own: asked for its smallest size the text used to
+            // answer with one word a line, and the window grew to match.
+            .frame(width: compact ? 284 : 380)
             .fixedSize(horizontal: false, vertical: true)
 
             Button(L("Unlock")) { ask() }

@@ -172,19 +172,28 @@ struct MenuBarContentView: View {
                     .padding(.horizontal, 12)
                     .padding(.top, 6)
             }
-            HStack(spacing: 10) {
+            HStack(spacing: 4) {
                 Button(L("Open CopyWell")) {
                     MenuBarPopover.dismiss()
                     coordinator.openMainWindow()
                 }
                 .buttonStyle(.hoverLink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
 
-                Button(coordinator.isPaused ? L("Resume") : L("Pause")) {
+                Spacer(minLength: 4)
+
+                // A symbol like its neighbours: as a word it pushed "Open
+                // CopyWell" into an ellipsis in most languages.
+                Button {
                     coordinator.togglePause()
+                } label: {
+                    Image(systemName: coordinator.isPaused ? "play.circle.fill" : "pause.circle")
+                        .contentTransition(.symbolEffect(.replace))
                 }
-                .buttonStyle(.hoverLink)
-
-                Spacer()
+                .buttonStyle(.hoverIcon)
+                .help(coordinator.isPaused ? L("Resume Recording") : L("Pause Recording"))
+                .accessibilityLabel(coordinator.isPaused ? L("Resume Recording") : L("Pause Recording"))
 
                 Button {
                     MenuBarPopover.dismiss()

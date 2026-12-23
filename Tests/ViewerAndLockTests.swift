@@ -169,6 +169,21 @@ struct AppLockTests {
 @Suite("Interface")
 @MainActor
 struct InterfaceTests {
+    @Test("Arabic, Hebrew and Urdu keep shortcuts and Latin words in order")
+    func rightToLeft() {
+        // Starts with a Latin word: the line must still run right to left.
+        #expect(RightToLeft.arrange("CopyWell ננעל") == "\u{200F}CopyWell ננעל")
+        // A shortcut keeps its own order and nothing else is touched.
+        #expect(RightToLeft.arrange("הדביקו כאן עם ⌘V") == "הדביקו כאן עם \u{2066}⌘V\u{2069}")
+        #expect(RightToLeft.arrange("⌥⌘V ובחרו") == "\u{200F}\u{2066}⌥⌘V\u{2069} ובחרו")
+        #expect(RightToLeft.arrange("מרחב") == "מרחב")
+    }
+
+    @Test("File sizes are written in the interface's language")
+    func fileSizes() {
+        #expect(!Int64(612_000).fileSize.isEmpty)
+    }
+
     @Test("The subscription screen lists every feature once")
     func features() {
         #expect(Set(PremiumFeature.byWeight) == Set(PremiumFeature.allCases))

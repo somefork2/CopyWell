@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 /// Usage insights, computed from what is actually recorded.
@@ -54,17 +53,12 @@ struct StatisticsView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
-                Chart(counts, id: \.type) { entry in
-                    BarMark(
-                        x: .value(L("Clips"), grown ? entry.count : 0),
-                        y: .value(L("Type"), entry.type.displayName)
-                    )
-                    .foregroundStyle(Theme.accent)
-                    .cornerRadius(3)
+                // Rows rather than a chart: the axis labels of the chart sat on
+                // top of its own grid lines, and the numbers had to be guessed.
+                let most = max(counts.first?.count ?? 1, 1)
+                ForEach(counts, id: \.type) { entry in
+                    ShareRow(name: entry.type.displayName, count: entry.count, most: most, grown: grown)
                 }
-                .chartXScale(domain: 0...max(counts.first?.count ?? 1, 1))
-                .chartXAxis { AxisMarks(position: .bottom) }
-                .frame(height: CGFloat(counts.count) * 26 + 30)
             }
         }
     }
@@ -79,30 +73,42 @@ struct StatisticsView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
-                let most = CGFloat(max(apps.first?.count ?? 1, 1))
+                let most = max(apps.first?.count ?? 1, 1)
                 ForEach(apps, id: \.app) { entry in
-                    HStack {
-                        Text(entry.app)
-                            .lineLimit(1)
-                        Spacer()
-                        Text(L("\(entry.count)"))
-                            .font(.callout.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    // Its share, drawn behind the name rather than in a column
-                    // of its own.
-                    .background(alignment: .leading) {
-                        GeometryReader { proxy in
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(Theme.accent.opacity(0.14))
-                                .frame(width: grown ? proxy.size.width * CGFloat(entry.count) / most : 0)
-                        }
-                    }
+                    ShareRow(name: entry.app, count: entry.count, most: most, grown: grown)
                 }
             }
         }
+    }
+}
+
+/// A name and a number, with its share drawn behind them rather than in a column
+/// of its own.
+private struct ShareRow: View {
+    let name: String
+    let count: Int
+    let most: Int
+    let grown: Bool
+
+    var body: some View {
+        HStack {
+            Text(name)
+                .lineLimit(1)
+            Spacer()
+            Text(count.formatted(.number.locale(LanguageBundle.locale)))
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(alignment: .leading) {
+            GeometryReader { proxy in
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Theme.accent.opacity(0.14))
+                    .frame(width: grown ? proxy.size.width * CGFloat(count) / CGFloat(most) : 0)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

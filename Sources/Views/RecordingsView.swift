@@ -115,7 +115,7 @@ struct RecordingCard: View {
                 HStack(spacing: 4) {
                     Text(recording.created.relativeFormatted)
                     Text(verbatim: "·")
-                    Text(ByteCountFormatter.string(fromByteCount: recording.bytes, countStyle: .file))
+                    Text(recording.bytes.fileSize)
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)

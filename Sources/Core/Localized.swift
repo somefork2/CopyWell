@@ -98,5 +98,48 @@ enum LanguageBundle {
 /// a single `String(localized:)` left behind would stay in the launch language
 /// while everything around it changed.
 func L(_ key: String.LocalizationValue) -> String {
-    String(localized: key, bundle: LanguageBundle.current)
+    RightToLeft.arranged(String(localized: key, bundle: LanguageBundle.current))
+}
+
+/// Puts Latin words and shortcuts where a reader of Arabic, Hebrew or Urdu
+/// expects them.
+///
+/// The system guesses a line's direction from its first letter, so a sentence
+/// beginning with "CopyWell" was laid out left to right, its words in the wrong
+/// order, and "⌘V" at the end of a line came out as "V⌘".
+enum RightToLeft {
+    static func arranged(_ text: String) -> String {
+        guard text.unicodeScalars.contains(where: isRightToLeft),
+              LanguageBundle.locale.language.characterDirection == .rightToLeft else { return text }
+        return arrange(text)
+    }
+
+    static func arrange(_ text: String) -> String {
+        // Left-to-right isolates around every shortcut.
+        var result = text.replacingOccurrences(
+            of: "[⌃⌥⇧⌘]+[A-Za-z0-9↩⎋⇥←→↑↓,=+−-]?",
+            with: "\u{2066}$0\u{2069}",
+            options: .regularExpression
+        )
+        // A right-to-left mark when the first letter would say otherwise.
+        if let first = text.unicodeScalars.first(where: { $0.properties.isAlphabetic }), !isRightToLeft(first) {
+            result = "\u{200F}" + result
+        }
+        return result
+    }
+
+    private static func isRightToLeft(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFC: true
+        default: false
+        }
+    }
+}
+
+extension Int64 {
+    /// A size in the interface's language: `ByteCountFormatter` only knows the
+    /// Mac's, so an English window said "612 КБ" on a Russian Mac.
+    var fileSize: String {
+        formatted(ByteCountFormatStyle(style: .file, locale: LanguageBundle.locale))
+    }
 }
