@@ -1,12 +1,12 @@
 {
   "title": "CopyWell",
   "stages": [
-    { "id": "viewer", "title": "Просмотр: картинка вырастает из миниатюры", "status": "run" },
-    { "id": "lock", "title": "Замок Touch ID", "status": "run" },
-    { "id": "interface", "title": "Интерфейс целиком", "status": "run" },
+    { "id": "viewer", "title": "Просмотр: картинка вырастает из миниатюры", "status": "done" },
+    { "id": "lock", "title": "Замок Touch ID", "status": "done" },
+    { "id": "interface", "title": "Интерфейс целиком", "status": "done" },
     { "id": "translations", "title": "Переводы на 45 языков", "status": "done" },
     { "id": "build", "title": "Сборка и тесты", "status": "run" },
-    { "id": "walk", "title": "Путь руками на Mac", "status": "wait" },
+    { "id": "walk", "title": "Путь руками на Mac", "status": "run" },
     { "id": "release", "title": "Выпуск", "status": "wait", "note": "только после проверки и разрешения владельца" }
   ]
 }
