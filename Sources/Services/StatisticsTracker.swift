@@ -33,6 +33,6 @@ struct StatisticsTracker {
 
     func getTopApps(limit: Int = 5) -> [(app: String, count: Int)] {
         (defaults.dictionary(forKey: "stats_topApps") as? [String: Int] ?? [:])
-            .sorted { $0.value > $1.value }.prefix(limit).map { (app: $0.key, count: $0.value) }
+            .sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(limit).map { (app: $0.key, count: $0.value) }
     }
 }

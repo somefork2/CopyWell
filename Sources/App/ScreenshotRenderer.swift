@@ -574,6 +574,7 @@ enum ScreenshotRenderer {
         // defaults, shared with every other copy of CopyWell on this Mac
         // because they all carry the same bundle id — leaving it set is how a
         // TestFlight install came up with no setup guide.
+        let originalTheme = ThemeManager.shared.currentTheme
         let originalOnboarding = settings.hasCompletedOnboarding
         settings.hasCompletedOnboarding = true
         defer { settings.hasCompletedOnboarding = originalOnboarding }
@@ -602,7 +603,10 @@ enum ScreenshotRenderer {
         // sidebar sat inside a visual-effect view, which `cacheDisplay` draws
         // as blank white, and that is why the two panes below are captured
         // separately and glued together by the composer. A plain HStack draws.
-        let shots: [(String, CGSize, Bool, AnyView)] = [
+        //
+        // Built anew for every theme: the backgrounds are read as the list is
+        // made, and a list made once kept whichever theme the last run left.
+        func makeShots() -> [(String, CGSize, Bool, AnyView)] { [
             ("main-window", CGSize(width: 1440, height: 900), true, dressed(MainView())),
             ("sidebar", CGSize(width: 232, height: 700), false,
              dressed(SidebarView(selection: .constant(.history)).background(Theme.secondaryBackground))),
@@ -646,7 +650,7 @@ enum ScreenshotRenderer {
             // here is exactly what hid the popover's footer being pushed out.
             ("menubar-natural", .zero, false,
              dressed(SubscriptionGate { MenuBarContentView() }.frame(minWidth: 320, minHeight: 280))),
-        ]
+        ] }
 
         // `--all-themes` renders every theme, which is how a theme that only
         // half-applies gets noticed: the custom palettes are the ones where a
@@ -663,6 +667,7 @@ enum ScreenshotRenderer {
             ThemeManager.shared.currentTheme = theme
             ThemeManager.shared.applyStoredTheme()
             let appearance = look.flatMap { NSAppearance(named: $0) }
+            let shots = makeShots()
             for language in languages {
                 LanguageBundle.use(language)
                 for (key, size, titled, view) in shots where only?.contains(key) ?? true {
@@ -678,6 +683,7 @@ enum ScreenshotRenderer {
 
         print("rendered to \(directory.path)")
         // `defer` never runs before `exit`, so the restore is explicit.
+        ThemeManager.shared.currentTheme = originalTheme
         settings.hasCompletedOnboarding = originalOnboarding
         print("restored: hasCompletedOnboarding=\(originalOnboarding)")
         exit(0)

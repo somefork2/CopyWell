@@ -184,6 +184,16 @@ struct InterfaceTests {
         #expect(!Int64(612_000).fileSize.isEmpty)
     }
 
+    @Test("Types with the same count keep their places in Statistics")
+    func tally() {
+        let types: [ContentType] = [.code, .image, .url, .text, .code, .url, .image, .text, .text, .email]
+        for _ in 0..<5 {
+            let rows = StatisticsView.tally(types.shuffled())
+            #expect(rows.map(\.type) == [.text, .url, .image, .code, .email])
+            #expect(rows.map(\.count) == [3, 2, 2, 2, 1])
+        }
+    }
+
     @Test("The subscription screen lists every feature once")
     func features() {
         #expect(Set(PremiumFeature.byWeight) == Set(PremiumFeature.allCases))

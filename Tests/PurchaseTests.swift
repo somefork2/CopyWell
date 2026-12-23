@@ -133,7 +133,9 @@ struct PurchaseTests {
         try session.disableAutoRenewForTransaction(identifier: transaction.identifier)
         try session.expireSubscription(productIdentifier: SubscriptionManager.monthlyID)
 
-        #expect(await waitForTier(.free, on: manager) == .free)
+        let tier = await waitForTier(.free, on: manager)
+        let store = tier == .free ? "" : await storeState(session)
+        #expect(tier == .free, "\(store)")
         #expect(manager.activeProductID == nil)
         // Locked, not reduced: without the trial there is no lesser tier left.
         if !manager.isInFreeTrial {
@@ -164,7 +166,9 @@ struct PurchaseTests {
         try session.disableAutoRenewForTransaction(identifier: transaction.identifier)
         try session.refundTransaction(identifier: transaction.identifier)
 
-        #expect(await waitForTier(.free, on: manager) == .free)
+        let tier = await waitForTier(.free, on: manager)
+        let store = tier == .free ? "" : await storeState(session)
+        #expect(tier == .free, "\(store)")
     }
 
     /// App Review rejects any app that cannot restore a purchase.
@@ -243,7 +247,7 @@ struct PurchaseTests {
     private func waitForTier(
         _ expected: SubscriptionTier,
         on manager: SubscriptionManager,
-        timeout: Duration = .seconds(5)
+        timeout: Duration = .seconds(20)
     ) async -> SubscriptionTier {
         let deadline = ContinuousClock.now.advanced(by: timeout)
         while ContinuousClock.now < deadline {
@@ -254,4 +258,18 @@ struct PurchaseTests {
         return manager.currentTier
     }
 
+    /// What the store said when an expectation about it failed: without this a
+    /// slow test daemon and a real mistake look the same in the log.
+    private func storeState(_ session: SKTestSession) async -> String {
+        var lines: [String] = []
+        for await entitlement in Transaction.currentEntitlements {
+            if case .verified(let t) = entitlement {
+                lines.append("entitled \(t.id) \(t.productID) until \(String(describing: t.expirationDate)) revoked \(String(describing: t.revocationDate))")
+            }
+        }
+        for t in session.allTransactions() {
+            lines.append("session \(t.identifier) \(t.productIdentifier) state \(t.state.rawValue) until \(String(describing: t.expirationDate)) cancelled \(String(describing: t.cancelDate)) renews \(t.autoRenewingEnabled)")
+        }
+        return "now \(Date()); " + lines.joined(separator: "; ")
+    }
 }

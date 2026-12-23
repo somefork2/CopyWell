@@ -40,10 +40,20 @@ struct StatisticsView: View {
         }
     }
 
+    /// How many clips of each type, most first. Equal counts keep the order of the
+    /// filter bar: a dictionary has no order of its own, and the rows changed
+    /// places every time the page opened.
+    nonisolated static func tally(_ types: [ContentType]) -> [(type: ContentType, count: Int)] {
+        ContentType.allCases
+            .map { type in (type: type, count: types.count(where: { $0 == type })) }
+            .filter { $0.count > 0 }
+            .enumerated()
+            .sorted { ($1.element.count, $0.offset) < ($0.element.count, $1.offset) }
+            .map(\.element)
+    }
+
     private var typeBreakdown: some View {
-        let counts = Dictionary(grouping: store.items, by: \.type)
-            .map { (type: $0.key, count: $0.value.count) }
-            .sorted { $0.count > $1.count }
+        let counts = Self.tally(store.items.map(\.type))
 
         return VStack(alignment: .leading, spacing: 8) {
             Text(L("By type"))
