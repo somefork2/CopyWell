@@ -75,6 +75,21 @@ enum LanguageBundle {
         return best.flatMap(bundle(for:)) ?? .main
     }
 
+    /// For words the system puts into a sentence of its own, such as the reason
+    /// in the Touch ID dialog: "CopyWell is trying to …". That sentence is in
+    /// the Mac's language, whatever is chosen in CopyWell, and in English where
+    /// macOS itself has no translation.
+    static func inMacLanguage(_ key: String.LocalizationValue) -> String {
+        let withoutSystemTranslation: Set = ["bn", "gu", "kn", "ml", "mr", "or", "pa", "ta", "te", "ur", "Base"]
+        let global = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)
+        let preferences = global?["AppleLanguages"] as? [String] ?? Locale.preferredLanguages
+        let language = Bundle.preferredLocalizations(
+            from: Bundle.main.localizations.filter { !withoutSystemTranslation.contains($0) },
+            forPreferences: preferences
+        ).first
+        return String(localized: key, bundle: language.flatMap(bundle(for:)) ?? .main)
+    }
+
     /// Falls back from `pt-BR` to `pt` and the other way, so a stored code that
     /// no longer ships exactly still finds the nearest thing.
     private static func bundle(for language: String) -> Bundle? {

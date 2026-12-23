@@ -45220,7 +45220,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "จานลอยตรงตำแหน่งเคอร์เซอร์ เลือกรายการแล้วกด ⌘V"
+            "value": "แผงคลิปบอร์ดตรงตำแหน่งเคอร์เซอร์ เลือกรายการแล้วกด ⌘V"
           }
         },
         "tr": {
@@ -49608,7 +49608,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ในจาน: ↑↓ เลื่อน, ⌘1–9 ข้ามไป, ⏎ คัดลอกรายการแล้วพากลับไปยังแอพของคุณ, ⌥⏎ แบบไม่มีรูปแบบ, ⌘Y ดูตัวอย่าง, ⌘⌫ ลบ, ⎋ ปิด กด ⌘V เพื่อวาง"
+            "value": "ในแผง: ↑↓ เลื่อน, ⌘1–9 ข้ามไป, ⏎ คัดลอกรายการแล้วพากลับไปยังแอพของคุณ, ⌥⏎ แบบไม่มีรูปแบบ, ⌘Y ดูตัวอย่าง, ⌘⌫ ลบ, ⎋ ปิด กด ⌘V เพื่อวาง"
           }
         },
         "tr": {
@@ -68555,7 +68555,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิดจานคลิปบอร์ด"
+            "value": "เปิดแผงคลิปบอร์ด"
           }
         },
         "tr": {
@@ -69380,7 +69380,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิดจาน"
+            "value": "เปิดแผง"
           }
         },
         "tr": {
@@ -69924,7 +69924,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิดจานคลิปบอร์ด (⌥⌘V)"
+            "value": "เปิดแผงคลิปบอร์ด (⌥⌘V)"
           }
         },
         "tr": {
@@ -71562,7 +71562,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "จาน"
+            "value": "แผง"
           }
         },
         "tr": {
@@ -135243,7 +135243,7 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld मिनिटांनंतर"
+            "value": "%lld मिनि. नंतर"
           }
         },
         "ms": {
@@ -135333,7 +135333,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld నిమిషాల తర్వాత"
+            "value": "%lld నిమి. తర్వాత"
           }
         },
         "th": {
@@ -136223,7 +136223,7 @@
         "ca": {
           "stringUnit": {
             "state": "translated",
-            "value": "CopyWell continua desant el que copies."
+            "value": "El CopyWell continua desant el que copies."
           }
         },
         "cs": {
@@ -137598,7 +137598,7 @@
         "ca": {
           "stringUnit": {
             "state": "translated",
-            "value": "CopyWell es bloqueja quan s’obre i cada vegada que en surts. La contrasenya del Mac també serveix. El que copies es continua desant."
+            "value": "El CopyWell es bloqueja quan s’obre i cada vegada que en surts. La contrasenya del Mac també serveix. El que copies es continua desant."
           }
         },
         "cs": {
@@ -137646,7 +137646,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "CopyWell se verrouille à l’ouverture et chaque fois que vous le quittez. Le mot de passe du Mac fonctionne aussi. Ce que vous copiez reste enregistré."
+            "value": "CopyWell se verrouille à l’ouverture et chaque fois que vous le quittez. Le mot de passe du Mac fonctionne aussi. Ce que vous copiez continue d’être enregistré."
           }
         },
         "gu": {
@@ -137676,7 +137676,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A CopyWell induláskor és minden elhagyásakor zárolódik. A Mac jelszava is működik. Amit másol, azt továbbra is menti."
+            "value": "A CopyWell induláskor és minden alkalommal zárolódik, amikor másik appra vált. A Mac jelszava is működik. Amit másol, azt továbbra is menti."
           }
         },
         "id": {
@@ -137754,7 +137754,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "CopyWell blokuje się przy uruchomieniu i za każdym razem, gdy z niego wychodzisz. Hasło Maca też działa. To, co kopiujesz, nadal jest zapisywane."
+            "value": "CopyWell blokuje się przy uruchomieniu i za każdym razem, gdy przechodzisz do innej aplikacji. Hasło Maca też działa. To, co kopiujesz, nadal jest zapisywane."
           }
         },
         "pt-BR": {
@@ -137778,7 +137778,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "CopyWell запирается при запуске и каждый раз, когда вы из него выходите. Пароль Mac тоже подходит. Скопированное по-прежнему записывается."
+            "value": "CopyWell запирается при запуске и каждый раз, когда вы переходите в другую программу. Пароль Mac тоже подходит. Скопированное по-прежнему записывается."
           }
         },
         "sk": {
@@ -137826,7 +137826,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "CopyWell замикається під час запуску й щоразу, коли ви з нього виходите. Пароль Mac теж підходить. Скопійоване й далі записується."
+            "value": "CopyWell замикається під час запуску й щоразу, коли ви переходите в іншу програму. Пароль Mac теж підходить. Скопійоване й далі записується."
           }
         },
         "ur": {
@@ -137999,7 +137999,7 @@
         "ms": {
           "stringUnit": {
             "state": "translated",
-            "value": "Untuk menggunakan kunci, tetapkan kata laluan bagi Mac ini dalam Tetapan Sistem."
+            "value": "Untuk menggunakan kunci, tetapkan kata laluan bagi Mac ini dalam Seting Sistem."
           }
         },
         "nb": {
@@ -138435,7 +138435,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hent det igen"
+            "value": "Hent det frem igen"
           }
         },
         "de": {
@@ -138447,7 +138447,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Πάρτε το πίσω"
+            "value": "Βρείτε το ξανά"
           }
         },
         "en": {
@@ -138495,13 +138495,13 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vratite to"
+            "value": "Dohvatite to ponovno"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szerezze vissza"
+            "value": "Hívja elő újra"
           }
         },
         "id": {
@@ -138555,7 +138555,7 @@
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hent det tilbake"
+            "value": "Hent det fram igjen"
           }
         },
         "nl": {
@@ -138579,13 +138579,13 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Odzyskaj to"
+            "value": "Przywołaj z powrotem"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recupere"
+            "value": "Recupere o que copiou"
           }
         },
         "pt-PT": {
@@ -138603,7 +138603,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Верните это обратно"
+            "value": "Верните скопированное"
           }
         },
         "sk": {
@@ -138621,7 +138621,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Få tillbaka det"
+            "value": "Hämta tillbaka det"
           }
         },
         "ta": {
@@ -138645,13 +138645,13 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geri alın"
+            "value": "Geri getirin"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поверніть це"
+            "value": "Поверніть скопійоване"
           }
         },
         "ur": {
