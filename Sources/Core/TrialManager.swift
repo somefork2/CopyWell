@@ -19,18 +19,25 @@ final class TrialManager {
 
     static let duration: TimeInterval = 30 * 24 * 60 * 60
 
-    private let service = "CopyWell"
-    private let account = "com.copywell.trialStart"
+    private static let service = "CopyWell"
+    #if DEBUG
+    /// The login keychain is shared by every build on this Mac, and the tests
+    /// move this date. A record of their own keeps them away from the trial of
+    /// the copy bought from the App Store.
+    private static let account = "com.copywell.trialStart.debug"
+    #else
+    private static let account = "com.copywell.trialStart"
+    #endif
 
     private(set) var startDate: Date
 
     private init() {
-        if let stored = Self.readStartDate(service: "CopyWell", account: "com.copywell.trialStart") {
+        if let stored = Self.readStartDate(service: Self.service, account: Self.account) {
             startDate = stored
         } else {
             let now = Date()
             startDate = now
-            Self.writeStartDate(now, service: "CopyWell", account: "com.copywell.trialStart")
+            Self.writeStartDate(now, service: Self.service, account: Self.account)
         }
     }
 
@@ -90,7 +97,7 @@ final class TrialManager {
     func simulateStart(daysAgo: Int) {
         let moved = Date().addingTimeInterval(-Double(daysAgo) * 86_400)
         startDate = moved
-        Self.writeStartDate(moved, service: service, account: account)
+        Self.writeStartDate(moved, service: Self.service, account: Self.account)
     }
     #endif
 }

@@ -7,7 +7,16 @@ import Security
 /// The symmetric key lives in the login keychain; the ciphertext lives in the
 /// SwiftData store. A database copied off the machine is useless without it.
 enum SecureStore {
+    #if DEBUG
+    /// A test build under another bundle identifier keeps a key of its own: the
+    /// login keychain is shared, and the App Store copy's key is not its to use.
+    private static let account: String = {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        return id == "com.copywell.app" ? "com.copywell.contentKey" : "\(id).contentKey"
+    }()
+    #else
     private static let account = "com.copywell.contentKey"
+    #endif
     private static let service = "CopyWell"
 
     /// Guarded by `lock`: the key is fetched once and reused for the process.
