@@ -92,7 +92,7 @@ struct ClipContextMenu: View {
         panel.allowedContentTypes = [.png]
         // A save panel is how a sandboxed app legitimately gains write access
         // to a location the user picks.
-        if panel.runModal() == .OK, let url = panel.url {
+        if panel.runModal() == .OK, let url = panel.url, !AppLock.shared.isLocked {
             try? data.write(to: url)
         }
     }

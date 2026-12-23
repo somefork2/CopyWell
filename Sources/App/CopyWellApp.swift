@@ -14,6 +14,7 @@ struct CopyWellApp: App {
     var body: some Scene {
         WindowGroup(id: "main") {
             SubscriptionGate { LockGate(source: "window") { MainView() } }
+                .modifier(PaywallHost())
                 .environment(store)
                 .environment(coordinator)
                 .environment(settings)
@@ -80,7 +81,7 @@ struct CopyWellApp: App {
 struct CopyWellCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .appInfo) {
-            Button(L("CopyWell Pro…")) { SubscriptionManager.shared.showingPaywall = true }
+            Button(L("CopyWell Pro…")) { SubscriptionManager.shared.presentPaywall() }
         }
         CommandGroup(replacing: .help) {
             Button(L("CopyWell Setup Guide")) {
@@ -116,9 +117,7 @@ struct CopyWellCommands: Commands {
             }
             Divider()
             Button(L("Clear History…")) {
-                AppCoordinator.unlocked {
-                    NotificationCenter.default.post(name: .copyWellRequestClearHistory, object: nil)
-                }
+                AppCoordinator.shared.requestInMainWindow(.copyWellRequestClearHistory)
             }
         }
     }

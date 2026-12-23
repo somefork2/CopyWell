@@ -38,9 +38,25 @@ final class AppLock {
     @ObservationIgnored var canAuthenticate: @MainActor () -> Bool = {
         LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
     }
+    /// Whether that is because the Mac has no password at all, as opposed to a
+    /// passing trouble of the system's. Replaced in tests.
+    @ObservationIgnored var macHasNoPassword: @MainActor () -> Bool = {
+        var error: NSError?
+        guard !LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return false }
+        return error?.domain == LAError.errorDomain && error?.code == LAError.passcodeNotSet.rawValue
+    }
     /// Whether CopyWell is being used this moment. Replaced in tests.
     @ObservationIgnored var isInUse: @MainActor () -> Bool = {
-        NSApp.isActive || QuickPastePanel.shared.isVisible || AppLock.shared.popoverIsOpen
+        NSApp.isActive || AppLock.shared.hasSomethingFloating
+    }
+
+    /// The parts of CopyWell that show clips without it being the active app.
+    private var hasSomethingFloating: Bool {
+        QuickPastePanel.shared.isVisible || popoverIsOpen || ClipViewer.isPresented
+    }
+    /// Whether any of it can be seen: active or not, a closed window is closed.
+    private var isOnScreen: Bool {
+        hasSomethingFloating || NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
     }
 
     private let defaults: UserDefaults
@@ -94,6 +110,24 @@ final class AppLock {
                 MainActor.assumeIsolated { AppLock.shared.lockNow() }
             })
         }
+        // The screen locked by hand or by the screen saver stays lit, and none
+        // of the above is sent.
+        for name in [Self.screenLocked, Self.screenSaverStarted] {
+            observers.append(DistributedNotificationCenter.default().addObserver(
+                forName: name, object: nil, queue: .main
+            ) { _ in MainActor.assumeIsolated { AppLock.shared.lockNow() } })
+        }
+    }
+
+    private static let screenLocked = Notification.Name("com.apple.screenIsLocked")
+    private static let screenSaverStarted = Notification.Name("com.apple.screensaver.didstart")
+    static let screenUnlocked = Notification.Name("com.apple.screenIsUnlocked")
+
+    /// Dark, or behind the Mac's own lock: no moment to ask anybody anything.
+    static var screenIsAway: Bool {
+        if CGDisplayIsAsleep(CGMainDisplayID()) != 0 { return true }
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool == true
     }
 
     // MARK: Locking
@@ -103,8 +137,10 @@ final class AppLock {
         pendingLock?.cancel()
         guard isEnabled, !isLocked else { return }
         isLocked = true
-        ClipViewer.dismiss()
+        ClipViewer.vanish()
         QuickPastePanel.shared.hideForLock()
+        // Export and "Save Image As" would otherwise wait for the next passer-by.
+        (NSApp.modalWindow as? NSSavePanel)?.cancel(nil)
         Track.event("lock")
     }
 
@@ -118,8 +154,7 @@ final class AppLock {
     }
 
     private func windowClosed() {
-        guard !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }),
-              !QuickPastePanel.shared.isVisible, !popoverIsOpen else { return }
+        guard !isOnScreen else { return }
         guard isEnabled, !isLocked, !isAsking else { return }
         if delay == .none { lockNow() } else { scheduleLock(after: delay.seconds, evenIfActive: true) }
     }
@@ -134,7 +169,7 @@ final class AppLock {
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, let self else { return }
             // Come back in the meantime: leaving again will start the clock anew.
-            if evenIfActive || !self.isInUse() { self.lockNow() }
+            if !self.isInUse() || (evenIfActive && !self.isOnScreen) { self.lockNow() }
         }
     }
 
@@ -143,7 +178,7 @@ final class AppLock {
     @discardableResult
     func unlock(source: String) async -> Bool {
         guard isLocked else { return true }
-        guard await ask(L("open your clipboard history")) else {
+        guard await ask(LanguageBundle.inMacLanguage("open your clipboard history")) else {
             Track.event("unlock", ["source": source, "result": "refused"])
             return false
         }
@@ -171,7 +206,12 @@ final class AppLock {
         if enabled {
             guard canAuthenticate() else { return false }
         } else {
-            guard await ask(L("turn off the lock")) else { return false }
+            guard await ask(LanguageBundle.inMacLanguage("turn off the lock")) else {
+                // The person may have gone while the question stood, and going
+                // is not noticed during a question.
+                left()
+                return false
+            }
         }
         isEnabled = enabled
         isLocked = false
@@ -190,7 +230,7 @@ final class AppLock {
         // The Mac's password has been removed since the lock was switched on.
         // There is nothing left to ask for, and refusing would lock the owner
         // out of their own history for good.
-        guard canAuthenticate() else { return true }
+        guard canAuthenticate() else { return macHasNoPassword() }
         isAsking = true
         let passed = await authenticate(reason)
         isAsking = false
@@ -264,12 +304,20 @@ struct LockView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if !compact { ask(automatic: true) }
         }
+        // CopyWell was in front when the screen went dark, so it does not
+        // "become active" when the person is back.
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.screensDidWakeNotification)) { _ in
+            if NSApp.isActive { ask(automatic: true) }
+        }
+        .onReceive(DistributedNotificationCenter.default().publisher(for: AppLock.screenUnlocked)) { _ in
+            if NSApp.isActive { ask(automatic: true) }
+        }
     }
 
     private func ask(automatic: Bool = false) {
         // The dialog's own closing brings the app forward again. Without this a
         // "Cancel" would be answered with the same question.
-        if automatic, Date().timeIntervalSince(lock.lastAnswer) < 1.5 { return }
+        if automatic, Date().timeIntervalSince(lock.lastAnswer) < 1.5 || AppLock.screenIsAway { return }
         guard !lock.isAsking else { return }
         Task {
             if !(await lock.unlock(source: source)), !automatic {

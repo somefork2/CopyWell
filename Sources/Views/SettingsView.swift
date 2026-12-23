@@ -125,7 +125,7 @@ struct GeneralSettings: View {
                         HStack {
                             Text(L("Locked"))
                                 .foregroundStyle(.secondary)
-                            Button(L("See CopyWell Pro")) { subscriptions.showingPaywall = true }
+                            Button(L("See CopyWell Pro")) { subscriptions.presentPaywall() }
                                 .buttonStyle(.hoverLink)
                         }
                     }
@@ -589,7 +589,8 @@ struct SyncSettings: View {
         panel.nameFieldStringValue = "CopyWell Export.\(exportFormat.fileExtension)"
         panel.allowedContentTypes = [exportFormat.contentType]
         panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        // The lock may have come down while the panel was up.
+        guard panel.runModal() == .OK, let url = panel.url, !AppLock.shared.isLocked else { return }
         try? data.write(to: url)
     }
 }
@@ -612,7 +613,7 @@ struct SubscriptionSettings: View {
                     )
                 }
                 if !manager.isPro {
-                    Button(L("See CopyWell Pro")) { manager.showingPaywall = true }
+                    Button(L("See CopyWell Pro")) { manager.presentPaywall() }
                 }
                 Button(L("Restore Purchases")) {
                     Task { await manager.restorePurchases() }

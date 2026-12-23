@@ -196,9 +196,18 @@ final class AppCoordinator {
     /// before the request is posted — otherwise nothing is listening and the
     /// menu item appears to do nothing.
     func showSetupGuide() {
-        openMainWindow()
-        DispatchQueue.main.async {
-            NotificationCenter.default.post(name: .copyWellRequestSetupWizard, object: nil)
+        requestInMainWindow(.copyWellRequestSetupWizard)
+    }
+
+    /// Asks the main window for something once it is open and unlocked. While
+    /// it is locked its content does not exist, and nobody would be listening.
+    func requestInMainWindow(_ request: Notification.Name) {
+        Self.opened {
+            AppCoordinator.shared.openMainWindow()
+            Task {
+                try? await Task.sleep(for: .milliseconds(150))
+                NotificationCenter.default.post(name: request, object: nil)
+            }
         }
     }
 
@@ -212,9 +221,9 @@ final class AppCoordinator {
         // tile, so there is nothing to override.
         AppSettings.shared.applyActivationPolicy()
         NSApp.activate(ignoringOtherApps: true)
-        for window in NSApp.windows where window is NSPanel == false {
-            window.makeKeyAndOrderFront(nil)
-            return
-        }
+        // By name first: Settings is a window too, and may come before it.
+        let windows = NSApp.windows.filter { !($0 is NSPanel) }
+        let main = windows.first { $0.identifier?.rawValue.hasPrefix("main") == true } ?? windows.first
+        main?.makeKeyAndOrderFront(nil)
     }
 }

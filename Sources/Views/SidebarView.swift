@@ -158,7 +158,7 @@ struct SidebarView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Button(L("See CopyWell Pro")) { subscriptions.showingPaywall = true }
+                Button(L("See CopyWell Pro")) { subscriptions.presentPaywall() }
                     .buttonStyle(.hoverLink)
                     .font(.caption)
             }

@@ -40,6 +40,15 @@ struct ClipViewerTests {
         #expect(abs(layer.frame.height - target.height) < 0.01)
     }
 
+    @Test("A huge picture is decoded smaller, an ordinary one as it is")
+    func huge() throws {
+        #expect(ImageHeader.longestSide(width: 5120, height: 2880) == nil)
+        #expect(ImageHeader.longestSide(width: 1500, height: 40_000) == nil)
+        let side = try #require(ImageHeader.longestSide(width: 20_000, height: 20_000))
+        #expect(Double(side * side) <= ImageHeader.mostPixels)
+        #expect(side > 8000)
+    }
+
     @Test("The size is read in points, so a Retina screenshot opens at its size on screen")
     func retina() throws {
         let rep = try #require(NSBitmapImageRep(
@@ -130,6 +139,17 @@ struct AppLockTests {
         #expect(!used.isLocked)
     }
 
+    @Test("Left during the question about switching it off, it locks all the same")
+    func leavingDuringTheQuestion() async throws {
+        let (lock, _) = makeLock(passes: false)
+        await lock.setEnabled(true)
+        #expect(!lock.isLocked)
+        #expect(await lock.setEnabled(false) == false)
+        // A moment is allowed for the system's dialog to hand the focus back.
+        for _ in 0..<60 where !lock.isLocked { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(lock.isLocked && lock.isEnabled)
+    }
+
     @Test("With a delay it does not lock at once, but sleep still locks it")
     func delay() async {
         let (lock, defaults) = makeLock()
@@ -147,7 +167,15 @@ struct AppLockTests {
     func noPassword() async {
         let (lock, _) = makeLock(enabled: true, passes: false)
         lock.canAuthenticate = { false }
+        lock.macHasNoPassword = { true }
         #expect(await lock.unlock(source: "test"))
+
+        // Any other trouble is not a reason to open.
+        let (trouble, _) = makeLock(enabled: true, passes: true)
+        trouble.canAuthenticate = { false }
+        trouble.macHasNoPassword = { false }
+        #expect(await trouble.unlock(source: "test") == false)
+        #expect(trouble.isLocked)
 
         let (off, _) = makeLock()
         off.canAuthenticate = { false }

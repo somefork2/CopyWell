@@ -30,7 +30,7 @@ struct SubscriptionWallView: View {
                 }
 
                 VStack(spacing: 10) {
-                    Button(L("See CopyWell Pro")) { subscriptions.showingPaywall = true }
+                    Button(L("See CopyWell Pro")) { subscriptions.presentPaywall() }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
 
@@ -69,6 +69,24 @@ struct SubscriptionWallView: View {
         subscriptions.hasEverSubscribed
             ? L("Your subscription has ended.")
             : L("Your free trial has ended.")
+    }
+}
+
+/// The purchase screen, over the main window whatever that is showing.
+///
+/// It used to hang on `MainView`, which the gate takes away the moment the trial
+/// ends. "See CopyWell Pro" on the wall then set a flag nobody was watching, and
+/// there was no way left to subscribe. It belongs outside the gate.
+struct PaywallHost: ViewModifier {
+    @Environment(SubscriptionManager.self) private var subscriptions
+
+    func body(content: Content) -> some View {
+        @Bindable var subscriptions = subscriptions
+        content.sheet(isPresented: $subscriptions.showingPaywall) {
+            PaywallView()
+                .environment(subscriptions)
+                .interfaceDirection()
+        }
     }
 }
 

@@ -35,12 +35,17 @@ final class TrialManager {
         #if DEBUG
         DebugKeychain.forgetEarlierBuilds(service: Self.service, account: Self.account)
         #endif
-        if let stored = Self.readStartDate(service: Self.service, account: Self.account) {
+        switch Self.readStartDate(service: Self.service, account: Self.account) {
+        case .found(let stored):
             startDate = stored
-        } else {
+        case .missing:
             let now = Date()
             startDate = now
             Self.writeStartDate(now, service: Self.service, account: Self.account)
+        case .failed:
+            // The keychain is locked or said no. That is not a first launch:
+            // the date that is there must not be written over.
+            startDate = Date()
         }
     }
 
@@ -65,7 +70,13 @@ final class TrialManager {
 
     // MARK: - Keychain
 
-    private static func readStartDate(service: String, account: String) -> Date? {
+    private enum Lookup {
+        case found(Date)
+        case missing
+        case failed
+    }
+
+    private static func readStartDate(service: String, account: String) -> Lookup {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -74,11 +85,12 @@ final class TrialManager {
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
         var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data,
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status == errSecSuccess else { return status == errSecItemNotFound ? .missing : .failed }
+        guard let data = result as? Data,
               let text = String(data: data, encoding: .utf8),
-              let seconds = TimeInterval(text) else { return nil }
-        return Date(timeIntervalSince1970: seconds)
+              let seconds = TimeInterval(text) else { return .missing }
+        return .found(Date(timeIntervalSince1970: seconds))
     }
 
     @discardableResult

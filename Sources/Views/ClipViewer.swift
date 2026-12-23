@@ -43,6 +43,7 @@ final class ClipViewer: NSObject, NSWindowDelegate {
     private weak var sourceWindow: NSWindow?
     private var pointSize: CGSize = .zero
     private var openedAt = Date()
+    private var decoding: Task<ImageHeader.Decoded, Never>?
 
     static let cornerRadius: CGFloat = 12
 
@@ -50,6 +51,8 @@ final class ClipViewer: NSObject, NSWindowDelegate {
 
     /// Opens `item`, or closes it when it is the one already open.
     static func show(_ item: ClipboardItem) {
+        // A menu opened before the lock came down can still be clicked after.
+        guard !AppLock.shared.isLocked else { return }
         if let current, current.phase != .closing {
             if current.clipID == item.id {
                 current.close()
@@ -66,6 +69,9 @@ final class ClipViewer: NSObject, NSWindowDelegate {
     }
 
     static func dismiss() { current?.close() }
+
+    /// Gone at once, with no flight home: the lock has come down.
+    static func vanish() { current?.tearDown() }
 
     private init(item: ClipboardItem) {
         self.item = item
@@ -95,7 +101,14 @@ final class ClipViewer: NSObject, NSWindowDelegate {
         dim.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
         dim.layer?.opacity = 0
         stage.addSubview(dim)
+
+        // A screen unplugged, or its resolution changed: the panel no longer
+        // fits what it covers, and could keep the keyboard out of sight.
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
+
+    @objc private func screensChanged() { close() }
 
     private func present() {
         Track.event("viewer_open", ["kind": item.type.rawValue])
@@ -195,9 +208,14 @@ final class ClipViewer: NSObject, NSWindowDelegate {
         model.actualSize = { [weak self] in self?.setZoom(1) }
         setZoom(fitted, animated: false)
 
+        let decoding = Task.detached(priority: .userInitiated) {
+            // Closed again before its turn came.
+            Task.isCancelled ? ImageHeader.Decoded(image: nil) : ImageHeader.decode(data)
+        }
+        self.decoding = decoding
         Task { [weak self] in
-            let decoded = await Task.detached(priority: .userInitiated) { ImageHeader.decode(data) }.value
-            guard let self, let image = decoded.image else { return }
+            let decoded = await decoding.value
+            guard let self, self.phase != .closing, let image = decoded.image else { return }
             self.flight.image = image
             self.picture.image = image
         }
@@ -344,6 +362,10 @@ final class ClipViewer: NSObject, NSWindowDelegate {
         phase = .closing
         Track.event("viewer_close", ["kind": item.type.rawValue, "seconds": Int(Date().timeIntervalSince(openedAt))])
         panel.ignoresMouseEvents = true
+        picture.letGo()
+        // Opened from the menu, whose popover is gone by now, the viewer was
+        // the last of CopyWell on screen.
+        DispatchQueue.main.async { AppLock.shared.left() }
 
         // The keyboard goes back at once, not when the animation is over: in the
         // palette the next arrow key belongs to the list.
@@ -382,6 +404,8 @@ final class ClipViewer: NSObject, NSWindowDelegate {
 
     private func tearDown() {
         phase = .closing
+        decoding?.cancel()
+        picture.letGo()
         NotificationCenter.default.removeObserver(self)
         panel.delegate = nil
         panel.orderOut(nil)
@@ -704,11 +728,16 @@ private final class PictureView: NSView {
         enclosingScrollView?.reflectScrolledClipView(clip)
     }
 
+    /// Ends a drag, wherever the mouse is: closed with Esc in the middle of
+    /// one, the picture used to leave its closed hand behind.
+    func letGo() {
+        guard dragOrigin != nil else { return }
+        dragOrigin = nil
+        NSCursor.pop()
+    }
+
     override func mouseUp(with event: NSEvent) {
-        if dragOrigin != nil {
-            dragOrigin = nil
-            NSCursor.pop()
-        }
+        letGo()
         if event.clickCount == 2 { onDoubleClick?(convert(event.locationInWindow, from: nil)) }
     }
 }
@@ -749,8 +778,30 @@ enum ImageHeader {
         return CGSize(width: width / scale(kCGImagePropertyDPIWidth), height: height / scale(kCGImagePropertyDPIHeight))
     }
 
+    /// Decoded, a picture takes four bytes a pixel whatever its file weighs. A
+    /// poster of 20 000 by 20 000 would ask for 1.6 GB; 80 million pixels are
+    /// more than any screen shows, and 320 MB at the most.
+    static let mostPixels = 80_000_000.0
+
+    /// The longest side to decode to, or nothing when it fits as it is.
+    static func longestSide(width: Double, height: Double) -> Int? {
+        guard width > 0, height > 0, width * height > mostPixels else { return nil }
+        return Int(max(width, height) * (mostPixels / (width * height)).squareRoot())
+    }
+
     static func decode(_ data: Data) -> Decoded {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return Decoded(image: nil) }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let width = (properties?[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue ?? 0
+        let height = (properties?[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue ?? 0
+        if let side = longestSide(width: width, height: height) {
+            let options = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: side,
+                kCGImageSourceShouldCacheImmediately: true
+            ] as CFDictionary
+            return Decoded(image: CGImageSourceCreateThumbnailAtIndex(source, 0, options))
+        }
         let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
         return Decoded(image: CGImageSourceCreateImageAtIndex(source, 0, options))
     }

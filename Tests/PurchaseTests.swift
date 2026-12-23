@@ -1,6 +1,8 @@
+import AppKit
 import Foundation
 import StoreKit
 import StoreKitTest
+import SwiftUI
 import Testing
 @testable import CopyWell
 
@@ -169,6 +171,32 @@ struct PurchaseTests {
         let tier = await waitForTier(.free, on: manager)
         let store = tier == .free ? "" : await storeState(session)
         #expect(tier == .free, "\(store)")
+    }
+
+    /// The purchase screen hung on a view that is taken away when the trial
+    /// ends, so nobody whose trial was over could subscribe.
+    @Test("The purchase screen opens over the wall, once the trial has ended")
+    func paywallOpensOverTheWall() async throws {
+        let manager = SubscriptionManager.shared
+        manager.forcedLock = true
+        let host = NSHostingController(rootView: SubscriptionGate { Text(verbatim: "clips") }
+            .modifier(PaywallHost())
+            .environment(manager))
+        let window = NSWindow(contentViewController: host)
+        window.isReleasedWhenClosed = false
+        window.orderFront(nil)
+        defer {
+            manager.showingPaywall = false
+            manager.forcedLock = false
+            if let sheet = window.attachedSheet { window.endSheet(sheet) }
+            window.close()
+        }
+        #expect(!manager.hasFullAccess)
+        for _ in 0..<50 where window.attachedSheet == nil {
+            manager.showingPaywall = true
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(window.attachedSheet != nil)
     }
 
     /// App Review rejects any app that cannot restore a purchase.

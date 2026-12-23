@@ -14,7 +14,7 @@ struct StatisticsView: View {
                 title: L("Statistics are part of CopyWell Pro"),
                 message: L("See what you copy most, which apps you copy from, and how your history grows over time."),
                 actionTitle: L("See CopyWell Pro"),
-                action: { subscriptions.showingPaywall = true }
+                action: { subscriptions.presentPaywall() }
             )
         } else {
             ScrollView {
