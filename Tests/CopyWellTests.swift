@@ -366,7 +366,8 @@ struct FeedbackSoundTests {
         for sound in FeedbackSound.allCases {
             #expect(!sound.displayName.isEmpty)
         }
-        #expect(FeedbackSound.none.displayName == "None")
+        // In whatever language the Mac running the tests speaks.
+        #expect(FeedbackSound.none.displayName == L("None"))
     }
 }
 
