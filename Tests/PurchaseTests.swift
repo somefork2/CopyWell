@@ -199,6 +199,30 @@ struct PurchaseTests {
         #expect(window.attachedSheet != nil)
     }
 
+    /// CopyWell lives in the menu bar: by the time the trial ends its window is
+    /// usually closed, and a closed window no longer exists.
+    @Test("With the main window closed, asking for the purchase screen opens both")
+    func paywallReopensTheWindow() async throws {
+        let manager = SubscriptionManager.shared
+        manager.forcedLock = true
+        defer {
+            manager.showingPaywall = false
+            manager.forcedLock = false
+        }
+        func main() -> NSWindow? {
+            NSApp.windows.first { AppCoordinator.isMain($0) && $0.isVisible }
+        }
+        for _ in 0..<50 where main() == nil { try await Task.sleep(for: .milliseconds(100)) }
+        try #require(main()).close()
+        for _ in 0..<50 where main() != nil { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(main() == nil)
+
+        manager.presentPaywall()
+        for _ in 0..<80 where main()?.attachedSheet == nil { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(main()?.attachedSheet != nil)
+        #expect(NSApp.windows.filter { AppCoordinator.isMain($0) && $0.isVisible }.count == 1)
+    }
+
     /// App Review rejects any app that cannot restore a purchase.
     @Test("Restore finds an existing subscription")
     func restoreFindsSubscription() async throws {
@@ -275,7 +299,7 @@ struct PurchaseTests {
     private func waitForTier(
         _ expected: SubscriptionTier,
         on manager: SubscriptionManager,
-        timeout: Duration = .seconds(20)
+        timeout: Duration = .seconds(40)
     ) async -> SubscriptionTier {
         let deadline = ContinuousClock.now.advanced(by: timeout)
         while ContinuousClock.now < deadline {

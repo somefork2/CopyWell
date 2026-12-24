@@ -79,7 +79,12 @@ struct CopyWellApp: App {
 /// App menu additions, so every shortcut is discoverable from the menu bar and
 /// not only from a settings screen.
 struct CopyWellCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+
     var body: some Commands {
+        // The menu is there from the first moment, windows or none: closed when
+        // the app last quit, the main window is not made at launch either.
+        let _ = AppCoordinator.shared.reopenMainWindow = { openWindow(id: "main") }
         CommandGroup(after: .appInfo) {
             Button(L("CopyWell Pro…")) { SubscriptionManager.shared.presentPaywall() }
         }
@@ -222,7 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // exists to be raised.
             if !Self.isRunningADiagnostic {
                 DispatchQueue.main.async {
-                    MainActor.assumeIsolated { AppCoordinator.shared.openMainWindow() }
+                    MainActor.assumeIsolated { AppCoordinator.shared.openMainWindow(evenIfClosed: false) }
                 }
             }
         }
@@ -263,10 +268,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag {
-            MainActor.assumeIsolated { AppCoordinator.shared.openMainWindow() }
+        guard !flag else { return true }
+        return MainActor.assumeIsolated {
+            // One or the other: left to go on, SwiftUI would open a second one.
+            let opensItself = AppCoordinator.shared.reopenMainWindow != nil
+            AppCoordinator.shared.openMainWindow()
+            return !opensItself
         }
-        return true
     }
 
     // MARK: - Screen capture privacy
