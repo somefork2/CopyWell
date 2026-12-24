@@ -15,7 +15,6 @@ struct CopyWellApp: App {
         WindowGroup(id: "main") {
             SubscriptionGate { MainView() }
                 .modifier(PaywallHost())
-                .modifier(KeepsMainWindowOpener())
                 .environment(store)
                 .environment(coordinator)
                 .environment(settings)
@@ -38,7 +37,6 @@ struct CopyWellApp: App {
             // the footer — with it, the "Open CopyWell" button — off the
             // bottom of the popover. The wall carries its own size instead.
             SubscriptionGate { MenuBarContentView() }
-                .modifier(KeepsMainWindowOpener())
                 .environment(store)
                 .environment(coordinator)
                 .environment(subscriptions)
@@ -50,7 +48,6 @@ struct CopyWellApp: App {
 
         Settings {
             SettingsView()
-                .modifier(KeepsMainWindowOpener())
                 .environment(store)
                 .environment(coordinator)
                 .environment(settings)
@@ -76,21 +73,15 @@ struct CopyWellApp: App {
     }
 }
 
-/// Hands SwiftUI's way of opening a window to the code outside its views.
-struct KeepsMainWindowOpener: ViewModifier {
-    @Environment(\.openWindow) private var openWindow
-
-    func body(content: Content) -> some View {
-        content.onAppear {
-            AppCoordinator.shared.reopenMainWindow = { openWindow(id: "main") }
-        }
-    }
-}
-
 /// App menu additions, so every shortcut is discoverable from the menu bar and
 /// not only from a settings screen.
 struct CopyWellCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+
     var body: some Commands {
+        // The menu is there from the first moment, windows or none: closed when
+        // the app last quit, the main window is not made at launch either.
+        let _ = AppCoordinator.shared.reopenMainWindow = { openWindow(id: "main") }
         CommandGroup(after: .appInfo) {
             Button(L("CopyWell Pro…")) { SubscriptionManager.shared.presentPaywall() }
         }
@@ -234,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // exists to be raised.
             if !Self.isRunningADiagnostic {
                 DispatchQueue.main.async {
-                    MainActor.assumeIsolated { AppCoordinator.shared.openMainWindow() }
+                    MainActor.assumeIsolated { AppCoordinator.shared.openMainWindow(evenIfClosed: false) }
                 }
             }
         }

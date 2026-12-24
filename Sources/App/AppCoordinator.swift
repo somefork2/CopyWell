@@ -189,15 +189,17 @@ final class AppCoordinator {
 
     // MARK: - Windows
 
-    /// Makes the main window anew. Only SwiftUI can, so its action is kept here
-    /// by whichever part of the interface appears first.
+    /// Makes the main window anew. Only SwiftUI can, so the app's menu leaves
+    /// its action here.
     @ObservationIgnored var reopenMainWindow: (@MainActor () -> Void)?
 
     static func isMain(_ window: NSWindow) -> Bool {
         window.identifier?.rawValue.hasPrefix("main") == true
     }
 
-    func openMainWindow() {
+    /// `evenIfClosed` is false at launch: a window left closed stays closed when
+    /// the app starts with the Mac.
+    func openMainWindow(evenIfClosed: Bool = true) {
         // Both branches of the old ternary here were `.regular`, so every time a
         // window was opened the Dock icon came back and "Show icon in the Dock"
         // could never be turned off. The setting already knows the right policy;
@@ -208,7 +210,7 @@ final class AppCoordinator {
         // By name: Settings is a window too, and may come before it.
         if let main = NSApp.windows.first(where: { Self.isMain($0) }) {
             main.makeKeyAndOrderFront(nil)
-        } else {
+        } else if evenIfClosed {
             // Closed, it no longer exists, and there is nothing to bring
             // forward. For a menu bar app that is the usual state of things.
             reopenMainWindow?()
