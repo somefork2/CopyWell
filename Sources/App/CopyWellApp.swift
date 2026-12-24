@@ -15,6 +15,7 @@ struct CopyWellApp: App {
         WindowGroup(id: "main") {
             SubscriptionGate { MainView() }
                 .modifier(PaywallHost())
+                .modifier(KeepsMainWindowOpener())
                 .environment(store)
                 .environment(coordinator)
                 .environment(settings)
@@ -37,6 +38,7 @@ struct CopyWellApp: App {
             // the footer — with it, the "Open CopyWell" button — off the
             // bottom of the popover. The wall carries its own size instead.
             SubscriptionGate { MenuBarContentView() }
+                .modifier(KeepsMainWindowOpener())
                 .environment(store)
                 .environment(coordinator)
                 .environment(subscriptions)
@@ -48,6 +50,7 @@ struct CopyWellApp: App {
 
         Settings {
             SettingsView()
+                .modifier(KeepsMainWindowOpener())
                 .environment(store)
                 .environment(coordinator)
                 .environment(settings)
@@ -70,6 +73,17 @@ struct CopyWellApp: App {
             get: { settings.showInMenuBar },
             set: { settings.showInMenuBar = $0 }
         )
+    }
+}
+
+/// Hands SwiftUI's way of opening a window to the code outside its views.
+struct KeepsMainWindowOpener: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            AppCoordinator.shared.reopenMainWindow = { openWindow(id: "main") }
+        }
     }
 }
 
@@ -261,10 +275,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag {
-            MainActor.assumeIsolated { AppCoordinator.shared.openMainWindow() }
+        guard !flag else { return true }
+        return MainActor.assumeIsolated {
+            // One or the other: left to go on, SwiftUI would open a second one.
+            let opensItself = AppCoordinator.shared.reopenMainWindow != nil
+            AppCoordinator.shared.openMainWindow()
+            return !opensItself
         }
-        return true
     }
 
     // MARK: - Screen capture privacy

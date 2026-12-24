@@ -101,11 +101,7 @@ final class AppCoordinator {
             action()
             return
         }
-        NSApp.activate(ignoringOtherApps: true)
-        for window in NSApp.windows where window.canBecomeMain {
-            window.makeKeyAndOrderFront(nil)
-            break
-        }
+        AppCoordinator.shared.openMainWindow()
     }
 
     /// Kept for callers that used to have to ask; the message is now derived.
@@ -193,6 +189,14 @@ final class AppCoordinator {
 
     // MARK: - Windows
 
+    /// Makes the main window anew. Only SwiftUI can, so its action is kept here
+    /// by whichever part of the interface appears first.
+    @ObservationIgnored var reopenMainWindow: (@MainActor () -> Void)?
+
+    static func isMain(_ window: NSWindow) -> Bool {
+        window.identifier?.rawValue.hasPrefix("main") == true
+    }
+
     func openMainWindow() {
         // Both branches of the old ternary here were `.regular`, so every time a
         // window was opened the Dock icon came back and "Show icon in the Dock"
@@ -201,9 +205,13 @@ final class AppCoordinator {
         // tile, so there is nothing to override.
         AppSettings.shared.applyActivationPolicy()
         NSApp.activate(ignoringOtherApps: true)
-        // By name first: Settings is a window too, and may come before it.
-        let windows = NSApp.windows.filter { !($0 is NSPanel) }
-        let main = windows.first { $0.identifier?.rawValue.hasPrefix("main") == true } ?? windows.first
-        main?.makeKeyAndOrderFront(nil)
+        // By name: Settings is a window too, and may come before it.
+        if let main = NSApp.windows.first(where: { Self.isMain($0) }) {
+            main.makeKeyAndOrderFront(nil)
+        } else {
+            // Closed, it no longer exists, and there is nothing to bring
+            // forward. For a menu bar app that is the usual state of things.
+            reopenMainWindow?()
+        }
     }
 }
