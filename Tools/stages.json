@@ -1,6 +1,7 @@
 {
   "title": "CopyWell",
   "stages": [
+    { "id": "hotfix", "title": "1.1.2: покупка после пробного срока", "status": "run", "note": "черновик заявки собран, отправляет руководитель" },
     { "id": "viewer", "title": "Просмотр: картинка вырастает из миниатюры", "status": "done" },
     { "id": "lock", "title": "Замок Touch ID", "status": "done" },
     { "id": "interface", "title": "Интерфейс целиком", "status": "done" },
