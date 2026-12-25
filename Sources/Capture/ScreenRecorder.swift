@@ -719,7 +719,7 @@ struct CountdownView: View {
             .frame(width: 150, height: 150)
         }
         .contentShape(Circle())
-        .scaleEffect(hovered ? 1.05 : 1)
+        .scaleEffect(hovered && !Motion.isReduced ? 1.05 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovered)
         .onHover { hovered = $0 }
         .onTapGesture(perform: onSkip)

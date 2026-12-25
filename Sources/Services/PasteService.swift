@@ -54,14 +54,18 @@ enum PasteService {
     static func deliver(_ content: PasteContent, plainText: Bool = false) {
         write(content, plainText: plainText)
         SoundPlayer.play(.pasted)
-        previousApp?.activate()
+        returnFocus()
+    }
+
+    static func returnFocus() {
+        if !TestRun.isActive { previousApp?.activate() }
     }
 
     /// Demo runs write to a pasteboard of their own: trying the app out must not
     /// replace what the person at the Mac has just copied.
-    private static var board: NSPasteboard {
+    static var board: NSPasteboard {
         #if DEBUG
-        if DemoContent.isActive { return NSPasteboard(name: NSPasteboard.Name("com.copywell.demo")) }
+        if DemoContent.isActive || TestRun.isActive { return NSPasteboard(name: NSPasteboard.Name("com.copywell.demo")) }
         #endif
         return .general
     }

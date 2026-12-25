@@ -192,6 +192,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSUpdateDynamicServices()
 
         MainActor.assumeIsolated {
+            #if DEBUG
+            TestRun.stayBehind()
+            #endif
             AppLock.shared.start()
             AppCoordinator.shared.start()
             ThemeManager.shared.applyStoredTheme()

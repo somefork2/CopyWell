@@ -75,7 +75,7 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
         // its text selection. The caret survives, the selection does not, so
         // pasting over selected text did nothing while pasting at a plain
         // insertion point worked.
-        panel.makeKeyAndOrderFront(nil)
+        panel.comeForward()
         installEscapeMonitor()
         Track.event("screen_view", ["screen": "palette"])
     }
@@ -95,7 +95,7 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
         // previous app pushes that window behind everything, and with no Dock
         // tile there is nothing left to click to get it back.
         guard !openedFromOurApp else { return }
-        PasteService.previousApp?.activate()
+        PasteService.returnFocus()
     }
 
     private func makePanel() -> NSPanel {
@@ -145,7 +145,7 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
         return panel
     }
 
-    private func commit(_ item: ClipboardItem, plainText: Bool) {
+    func commit(_ item: ClipboardItem, plainText: Bool) {
         hide()
         guard let content = item.pasteContent else { return }
         ClipboardStore.shared.recordUse(item)

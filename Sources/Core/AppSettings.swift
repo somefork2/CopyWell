@@ -78,10 +78,32 @@ final class AppSettings {
             } else {
                 defaults.removeObject(forKey: "AppleLanguages")
             }
+            storeDirection()
             LanguageBundle.use(preferredLanguage)
             languageGeneration = LanguageBundle.generation
             persist()
         }
+    }
+
+    /// The side the system draws its own things from: the window buttons, the
+    /// toolbar, the menus. It takes that from these two switches, which follow
+    /// the language of the Mac and not ours, so on a Mac in English the title
+    /// bar stayed left to right in Arabic for good, and the other way about. Read once at launch: an
+    /// open window cannot be turned round.
+    private func storeDirection() {
+        for key in Self.directionKeys {
+            if let preferredLanguage {
+                defaults.set(Self.isRightToLeft(preferredLanguage), forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+    }
+
+    static let directionKeys = ["AppleTextDirection", "NSForceRightToLeftWritingDirection"]
+
+    static func isRightToLeft(_ code: String) -> Bool {
+        Locale.Language(identifier: code).characterDirection == .rightToLeft
     }
 
     /// Moves whenever the language does. Views carry it as their `id`, so
@@ -103,7 +125,7 @@ final class AppSettings {
     /// translated the words and left the layout facing the wrong way.
     static var layoutDirection: LayoutDirection {
         let code = shared.preferredLanguage ?? Bundle.main.preferredLocalizations.first ?? "en"
-        return Locale.Language(identifier: code).characterDirection == .rightToLeft ? .rightToLeft : .leftToRight
+        return isRightToLeft(code) ? .rightToLeft : .leftToRight
     }
 
     /// The languages CopyWell is translated into, in the Mac's own naming.
@@ -168,6 +190,8 @@ final class AppSettings {
         recordCountdown = defaults.bool(forKey: "recordCountdown")
         openRecordingWhenDone = defaults.bool(forKey: "openRecordingWhenDone")
         preferredLanguage = defaults.string(forKey: "preferred_language")
+        // Chosen in a version that did not write the direction down.
+        storeDirection()
     }
 
     private func persist() {
@@ -205,6 +229,7 @@ final class AppSettings {
         if !showInDock && !showInMenuBar {
             showInMenuBar = true
         }
+        guard !TestRun.isActive else { return }
         NSApp.setActivationPolicy(showInDock ? .regular : .accessory)
     }
 

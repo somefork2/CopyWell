@@ -42,14 +42,14 @@ final class AppCoordinator {
         #if DEBUG
         // Demo mode shows invented content; recording the real clipboard on top
         // of it would both pollute the screenshots and capture private data.
-        if !DemoContent.isActive { monitor.startMonitoring() }
+        if !DemoContent.isActive, !TestRun.isActive { monitor.startMonitoring() }
         #else
         monitor.startMonitoring()
         #endif
 
         #if DEBUG
         // The installed copy owns these keys, and a demo run must not take them.
-        if !DemoContent.isActive { registerShortcuts() }
+        if !DemoContent.isActive, !TestRun.isActive { registerShortcuts() }
         #else
         registerShortcuts()
         #endif
@@ -226,10 +226,10 @@ final class AppCoordinator {
         // an accessory app shows windows perfectly well, it simply has no Dock
         // tile, so there is nothing to override.
         AppSettings.shared.applyActivationPolicy()
-        NSApp.activate(ignoringOtherApps: true)
+        if !TestRun.isActive { NSApp.activate(ignoringOtherApps: true) }
         // By name: Settings is a window too, and may come before it.
         if let main = NSApp.windows.first(where: { Self.isMain($0) }) {
-            main.makeKeyAndOrderFront(nil)
+            main.comeForward()
         } else if evenIfClosed {
             // Closed, it no longer exists, and there is nothing to bring
             // forward. For a menu bar app that is the usual state of things.

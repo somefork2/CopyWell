@@ -13,6 +13,7 @@ import Foundation
 enum Track {
     static func event(_ name: String, _ parameters: [String: any Sendable] = [:]) {
         #if DEBUG
+        watcher?(name)
         guard isLogging else { return }
         let values = parameters.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
         print("EVENT \(name) \(values)")
@@ -21,6 +22,8 @@ enum Track {
     }
 
     #if DEBUG
+    /// The tests listen here for what a step has produced.
+    static var watcher: ((String) -> Void)?
     static let isLogging = CommandLine.arguments.contains("--log-events")
     #endif
 }

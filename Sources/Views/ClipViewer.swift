@@ -123,7 +123,7 @@ final class ClipViewer: NSObject, NSWindowDelegate {
         // The panel must take the keyboard without activating CopyWell: opened
         // from the palette, the app being typed into has to stay in front, or
         // it loses the selection the clip was meant to replace.
-        panel.makeKeyAndOrderFront(nil)
+        panel.comeForward()
         stage.layoutSubtreeIfNeeded()
         ViewerState.shared.liftedID = clipID
 
@@ -872,7 +872,7 @@ struct ClipViewerBar: View {
         VStack(spacing: 12) {
             if model.showsText, let text = model.recognisedText {
                 recognised(text)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.slide(from: .bottom))
             }
             controls
         }
@@ -919,7 +919,7 @@ struct ClipViewerBar: View {
         Button { model.actualSize?() } label: {
             Text(verbatim: "\(Int((model.zoom * 100).rounded()))%")
                 .font(.callout.monospacedDigit())
-                .contentTransition(.numericText())
+                .contentTransition(Motion.isReduced ? .opacity : .numericText())
                 .animation(Motion.quick, value: model.zoom)
                 .frame(minWidth: 46)
         }

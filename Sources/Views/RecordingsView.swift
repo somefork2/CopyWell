@@ -122,7 +122,7 @@ struct RecordingCard: View {
             }
         }
         .contentShape(Rectangle())
-        .scaleEffect(isHovered ? 1.015 : 1)
+        .scaleEffect(isHovered && !Motion.isReduced ? 1.015 : 1)
         .shadow(color: .black.opacity(isHovered ? 0.14 : 0), radius: isHovered ? 8 : 0, y: isHovered ? 3 : 0)
         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: isHovered)
         .onHover { isHovered = $0 }

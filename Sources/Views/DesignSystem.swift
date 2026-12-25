@@ -401,7 +401,17 @@ extension View {
 /// harder to follow, not easier — but nothing travels, grows or bounces.
 @MainActor
 enum Motion {
-    static var isReduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static var isReduced: Bool {
+        #if DEBUG
+        if let pretended { return pretended }
+        #endif
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
+    #if DEBUG
+    /// The tests answer for the system setting, which only the person can change.
+    static var pretended: Bool?
+    #endif
 
     /// Things that move from one place to another.
     static var spring: Animation { isReduced ? .easeOut(duration: 0.15) : .spring(response: 0.36, dampingFraction: 0.82) }

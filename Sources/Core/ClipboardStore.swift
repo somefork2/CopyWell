@@ -34,6 +34,13 @@ final class ClipboardStore {
             reload()
             return
         }
+        // Tests put clips in and take them out: never in somebody's history.
+        if TestRun.isActive {
+            let empty = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+            container = try! ModelContainer(for: schema, configurations: [empty])
+            reload()
+            return
+        }
         #endif
 
         // `.none` is deliberate. The iCloud entitlement makes SwiftData's default
@@ -376,7 +383,7 @@ final class ClipboardStore {
         #if DEBUG
         // The demo store holds invented clips in memory. Pruning against it
         // would delete every real image on disk for not belonging to one.
-        if DemoContent.isActive { return }
+        if DemoContent.isActive || TestRun.isActive { return }
         #endif
         ImageStore.recoverMisplacedImages()
         let live = (try? context.fetch(FetchDescriptor<ClipboardItem>())) ?? []

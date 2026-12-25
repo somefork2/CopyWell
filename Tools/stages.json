@@ -6,8 +6,8 @@
     { "id": "lock", "title": "Замок Touch ID", "status": "done" },
     { "id": "interface", "title": "Интерфейс целиком", "status": "done" },
     { "id": "translations", "title": "Переводы на 45 языков", "status": "done" },
-    { "id": "build", "title": "Сборка и тесты", "status": "done" },
-    { "id": "walk", "title": "Путь руками на Mac", "status": "run", "note": "ждёт пятиминутной проверки владельца" },
+    { "id": "build", "title": "Сборка и тесты", "status": "done", "note": "25.12: 102 теста, выпускная сборка без ошибок" },
+    { "id": "walk", "title": "Путь руками на Mac", "status": "run", "note": "остался замок с Touch ID: проверка владельца, 3 минуты" },
     { "id": "release", "title": "Выпуск", "status": "wait", "note": "только после проверки и разрешения владельца" }
   ]
 }

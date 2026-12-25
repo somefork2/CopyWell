@@ -59,7 +59,7 @@ struct MainView: View {
             if showSidebar {
                 SidebarView(selection: $section)
                     .frame(width: 210)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
+                    .transition(.slide(from: .leading))
                 Divider()
             }
             detail
@@ -205,7 +205,7 @@ struct MainView: View {
                 .background(.regularMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 1))
                 .padding(.bottom, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(.slide(from: .bottom))
         }
     }
 
@@ -219,7 +219,7 @@ struct MainView: View {
                 .background(.regularMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 1))
                 .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .transition(.slide(from: .top))
         }
     }
 }

@@ -27,8 +27,9 @@ extension ClipViewer {
                      NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification,
                      NSApplication.didChangeScreenParametersNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { notification in
+                nonisolated(unsafe) let object = notification.object
                 MainActor.assumeIsolated {
-                    let window = notification.object as? NSWindow
+                    let window = object as? NSWindow
                     if name == NSWindow.didChangeOcclusionStateNotification, window.map(AppCoordinator.isMain) != true { return }
                     note(name.rawValue + (window.map { " \($0.className) seen \($0.occlusionState.contains(.visible))" } ?? ""))
                 }

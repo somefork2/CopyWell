@@ -321,7 +321,7 @@ struct LockView: View {
         guard !lock.isAsking else { return }
         Task {
             if !(await lock.unlock(source: source)), !automatic {
-                withAnimation(.linear(duration: 0.35)) { refused += 1 }
+                withAnimation(Motion.isReduced ? nil : .linear(duration: 0.35)) { refused += 1 }
             }
         }
     }
